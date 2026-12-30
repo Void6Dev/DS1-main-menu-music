@@ -1,43 +1,39 @@
 package com.void2.simplemusicplayer;
 
-import com.void2.simplemusicplayer.client.Keybind;
 import com.void2.simplemusicplayer.client.MusicClient;
 import com.void2.simplemusicplayer.client.gui.SettingsScreen;
 import com.void2.simplemusicplayer.config.MusicConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.minecraft.client.gui.screens.Screen;
 
-/** Entry point. The mod exists only on the client, a dedicated server never loads this class. */
-@Mod(value = SimpleMusicPlayer.MODID, dist = Dist.CLIENT)
+/**
+ * Start of the mod. The entry point the mod loader calls is {@code ModEntry} in the {@code platform} package, which each
+ * version of Minecraft has its own copy of; everything outside of that package is common to all versions.
+ */
 public final class SimpleMusicPlayer {
     public static final String MODID = "simplemusicplayer";
 
     /** Created once the config is loaded; null before that. */
-    private MusicClient client;
+    private static MusicClient client;
 
-    public SimpleMusicPlayer(IEventBus modBus, ModContainer container) {
+    private SimpleMusicPlayer() {}
+
+    /** Has to be called before the mod loader reads the config. */
+    public static void prepare() {
         MusicConfig.migrateOldFile();
-        container.registerConfig(ModConfig.Type.CLIENT, MusicConfig.SPEC);
-        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new SettingsScreen(parent, client));
-
-        modBus.addListener(RegisterKeyMappingsEvent.class, Keybind::registerAll);
-        modBus.addListener(FMLClientSetupEvent.class, event ->
-                event.enqueueWork(() -> client = MusicClient.start(Minecraft.getInstance())));
-        modBus.addListener(SoundEngineLoadEvent.class, event -> {
-            if (client != null) client.player().reopenOutput();
-        });
     }
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    /** Has to be called on the main thread once the config is loaded. */
+    public static void start() {
+        client = MusicClient.start(Minecraft.getInstance());
+    }
+
+    /** The game has just opened its sound device, maybe another one than before. */
+    public static void onSoundEngineLoaded() {
+        if (client != null) client.player().reopenOutput();
+    }
+
+    public static Screen createSettings(Screen parent) {
+        return new SettingsScreen(parent, client);
     }
 }

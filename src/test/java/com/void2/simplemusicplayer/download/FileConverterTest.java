@@ -55,8 +55,8 @@ class FileConverterTest {
             Await.until("it is done", () -> converter.status().phase() == Phase.DONE);
         }
         assertEquals(1, converted.get());
-        assertEquals("good song.ogg", library.tracks().getFirst().key());
-        assertTrue(Files.exists(library.tracks().getFirst().cover()), "the cover is kept as well");
+        assertEquals("good song.ogg", library.tracks().get(0).key());
+        assertTrue(Files.exists(library.tracks().get(0).cover()), "the cover is kept as well");
         assertFalse(Files.exists(paths.coverFile("bad.ogg")));
         assertEquals("music", Files.readString(folder.resolve("good song.ogg")));
         assertTrue(Files.exists(good), "the original stays");

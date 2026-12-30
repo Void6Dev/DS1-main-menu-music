@@ -1,8 +1,8 @@
 package com.void2.simplemusicplayer.client.gui.widget;
 
 import com.void2.simplemusicplayer.client.gui.Theme;
+import com.void2.simplemusicplayer.platform.Canvas;
 import com.void2.simplemusicplayer.player.MusicPlayer;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
@@ -43,20 +43,20 @@ public final class ThemedSlider extends Slider {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void draw(Canvas canvas, int mouseX, int mouseY) {
         int trackY = getY() + (height - TRACK_HEIGHT) / 2;
         int handleX = getX() + (int) Math.round(shownValue() * (barWidth - HANDLE_WIDTH));
         // Without the handle the line itself has to reach both ends.
         int filledTo = isHot() ? handleX : getX() + (int) Math.round(shownValue() * barWidth);
-        graphics.fill(getX(), trackY, getX() + barWidth, trackY + TRACK_HEIGHT, Theme.groove());
-        graphics.fill(getX(), trackY, filledTo, trackY + TRACK_HEIGHT, Theme.accent());
+        canvas.fill(getX(), trackY, getX() + barWidth, trackY + TRACK_HEIGHT, Theme.groove());
+        canvas.fill(getX(), trackY, filledTo, trackY + TRACK_HEIGHT, Theme.accent());
         if (isHot()) {
-            Theme.round(graphics, handleX, getY() + (height - HANDLE_HEIGHT) / 2, HANDLE_WIDTH, HANDLE_HEIGHT, Theme.text());
+            Theme.round(canvas, handleX, getY() + (height - HANDLE_HEIGHT) / 2, HANDLE_WIDTH, HANDLE_HEIGHT, Theme.text());
         }
 
         String shownText = text.get();
         if (!textInTooltip) {
-            Theme.text(graphics, shownText, getRight() - Theme.font().width(shownText), Theme.centerText(getY(), height), width, Theme.textMuted());
+            Theme.text(canvas, shownText, getRight() - Theme.font().width(shownText), Theme.centerText(getY(), height), width, Theme.textMuted());
         } else if (!shownText.equals(tooltipText)) {
             tooltipText = shownText;
             setTooltip(Tooltip.create(Component.empty().append(getMessage()).append(": " + shownText)));

@@ -23,9 +23,9 @@ import com.void2.simplemusicplayer.library.Playlist;
 import com.void2.simplemusicplayer.library.Track;
 import com.void2.simplemusicplayer.library.TrackSource;
 import com.void2.simplemusicplayer.library.TrackSource.Kind;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import com.void2.simplemusicplayer.player.MusicPlayer;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -88,13 +88,13 @@ public final class PlayerScreen extends ThemedScreen {
 
     @Override
     protected void buildContent() {
-        addHeaderButton(ThemedButton.icon(Icon.SETTINGS, Theme.translate("settings"), () -> minecraft.setScreen(new SettingsScreen(this, client))));
-        addHeaderButton(ThemedButton.icon(Icon.EQUALIZER, Theme.translate("sound"), () -> minecraft.setScreen(new SoundScreen(this, player)))
+        addHeaderButton(ThemedButton.icon(Icon.SETTINGS, Theme.translate("settings"), () -> Platform.show(new SettingsScreen(this, client))));
+        addHeaderButton(ThemedButton.icon(Icon.EQUALIZER, Theme.translate("sound"), () -> Platform.show(new SoundScreen(this, player)))
                 .highlightedWhen(() -> player.settings().equalizer().enabled() || player.settings().speed() != 1f));
         addHeaderButton(ThemedButton.icon(Icon.FOLDER, Theme.translate("open_folder"),
-                () -> Util.getPlatform().openPath(client.library().paths().root())));
-        addHeaderButton(ThemedButton.icon(Icon.QUEUE, Theme.translate("queue"), () -> minecraft.setScreen(new QueueScreen(this, client))));
-        addHeaderButton(ThemedButton.icon(Icon.HELP, Theme.translate("help"), () -> minecraft.setScreen(new HelpScreen(this))));
+                () -> Platform.open(client.library().paths().root())));
+        addHeaderButton(ThemedButton.icon(Icon.QUEUE, Theme.translate("queue"), () -> Platform.show(new QueueScreen(this, client))));
+        addHeaderButton(ThemedButton.icon(Icon.HELP, Theme.translate("help"), () -> Platform.show(new HelpScreen(this))));
         addTab(Theme.translate("tab.library"), () -> !state.linkTab, () -> state.linkTab = false);
         addTab(Theme.translate("tab.link"), () -> state.linkTab, () -> state.linkTab = true);
 
@@ -167,7 +167,7 @@ public final class PlayerScreen extends ThemedScreen {
                     else submitLink();
                 }).primary().at(downloadX, top));
         addRenderableWidget(ThemedButton.icon(Icon.SETTINGS, Theme.translate("settings.import"),
-                () -> minecraft.setScreen(new SettingsScreen(this, client, SettingsScreen.Tab.IMPORT))).solid().at(settingsX, top));
+                () -> Platform.show(new SettingsScreen(this, client, SettingsScreen.Tab.IMPORT))).solid().at(settingsX, top));
     }
 
     // ---- library ----
@@ -181,8 +181,9 @@ public final class PlayerScreen extends ThemedScreen {
         }
         boolean durationsChanged = shown != null && shown.knownDurations != durations;
         shown = new ListContents(wanted.revision, state.source, wanted.sort, wanted.search, durations);
-        sortButton.visible = state.source.kind() != Kind.PLAYLIST;
-        lookButton.visible = !sortButton.visible;
+        boolean isPlaylist = state.source.kind() == Kind.PLAYLIST;
+        Platform.setVisible(sortButton, !isPlaylist);
+        Platform.setVisible(lookButton, isPlaylist);
 
         List<Track> all = client.tracks(state.source);
         String query = state.search.strip().toLowerCase(Locale.ROOT);
@@ -204,14 +205,14 @@ public final class PlayerScreen extends ThemedScreen {
 
     /** @param tracks keys of the tracks to put into the new playlist */
     private void createPlaylist(List<String> tracks) {
-        minecraft.setScreen(new TextInputScreen(this, Theme.translate("playlist.new"), "", name -> {
+        Platform.show(new TextInputScreen(this, Theme.translate("playlist.new"), "", name -> {
             Playlist created = client.playlists().create(name, tracks);
             if (tracks.isEmpty()) state.source = TrackSource.of(created);
         }));
     }
 
     private void changeLook(Playlist playlist) {
-        minecraft.setScreen(new PlaylistLookScreen(this, client, playlist));
+        Platform.show(new PlaylistLookScreen(this, client, playlist));
     }
 
     private final class SourceActions implements SourceList.Actions {
@@ -226,10 +227,10 @@ public final class PlayerScreen extends ThemedScreen {
             PlayerScreen.this.openMenu(x, y, List.of(
                     new ContextMenu.Item(Theme.translate("playlist.look"), () -> changeLook(playlist)),
                     new ContextMenu.Item(Theme.translate("situation.choose"), () -> openSituationMenu(MusicChoice.of(TrackSource.of(playlist)), x, y)),
-                    new ContextMenu.Item(Theme.translate("rename"), () -> minecraft.setScreen(new TextInputScreen(screen,
+                    new ContextMenu.Item(Theme.translate("rename"), () -> Platform.show(new TextInputScreen(screen,
                             Theme.translate("playlist.rename"), playlist.name(), name -> client.playlists().find(playlist.id())
                             .ifPresent(current -> client.playlists().update(current.withName(name)))))),
-                    new ContextMenu.Item(Theme.translate("playlist.delete"), () -> minecraft.setScreen(new QuestionScreen(screen,
+                    new ContextMenu.Item(Theme.translate("playlist.delete"), () -> Platform.show(new QuestionScreen(screen,
                             Theme.translate("playlist.delete"), Theme.translate("playlist.delete.question", playlist.name()),
                             Theme.translate("delete"), () -> client.playlists().delete(playlist.id()))), true)));
         }
@@ -271,7 +272,7 @@ public final class PlayerScreen extends ThemedScreen {
             items.add(new ContextMenu.Item(Theme.translate("situation.choose"), () -> openSituationMenu(MusicChoice.of(track.key()), x, y)));
             // The files of the game must stay as they are.
             if (own) {
-                items.add(new ContextMenu.Item(Theme.translate("rename"), () -> minecraft.setScreen(new TextInputScreen(PlayerScreen.this,
+                items.add(new ContextMenu.Item(Theme.translate("rename"), () -> Platform.show(new TextInputScreen(PlayerScreen.this,
                         Theme.translate("track.rename"), track.title(), title -> client.library().rename(track, title)))));
                 items.add(new ContextMenu.Item(Theme.translate("track.delete"), () -> askToDelete(track), true));
             }
@@ -306,7 +307,7 @@ public final class PlayerScreen extends ThemedScreen {
     private void askToDelete(Track track) {
         List<Path> files = client.library().filesOf(track);
         String names = files.stream().map(file -> file.getFileName().toString()).collect(Collectors.joining("\n"));
-        minecraft.setScreen(new QuestionScreen(this, Theme.translate("track.delete"), Theme.translate("track.delete.question", names),
+        Platform.show(new QuestionScreen(this, Theme.translate("track.delete"), Theme.translate("track.delete.question", names),
                 Theme.translate("delete"), () -> {
                     // Windows does not delete files that are being read.
                     if (player.current().filter(track::is).isPresent()) player.stop();
@@ -360,7 +361,7 @@ public final class PlayerScreen extends ThemedScreen {
 
     private void askToInstall(Set<ExternalTool> tools, String question, Runnable onAccept) {
         String names = tools.stream().map(ExternalTool::executable).collect(Collectors.joining(", "));
-        minecraft.setScreen(new QuestionScreen(this, Theme.translate("tools.title"),
+        Platform.show(new QuestionScreen(this, Theme.translate("tools.title"),
                 Theme.translate(question, names, client.library().paths().tools().toString()), Theme.translate("tools.accept"), onAccept));
     }
 
@@ -388,14 +389,14 @@ public final class PlayerScreen extends ThemedScreen {
         }
         convertFiles();
         if (MusicConfig.IMPORT_ASK.get()) {
-            client.downloads().foundPlaylist().ifPresent(playlist -> minecraft.setScreen(new ImportScreen(this, client, playlist)));
+            client.downloads().foundPlaylist().ifPresent(playlist -> Platform.show(new ImportScreen(this, client, playlist)));
         }
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    protected boolean pressKey(int keyCode) {
         if (keyCode == InputConstants.KEY_ESCAPE && trackList != null && trackList.cancelMove()) return true;
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.pressKey(keyCode);
     }
 
     @Override
@@ -443,64 +444,64 @@ public final class PlayerScreen extends ThemedScreen {
     // ---- drawing ----
 
     @Override
-    protected void renderPanel(GuiGraphics graphics) {
-        super.renderPanel(graphics);
+    protected void renderPanel(Canvas canvas) {
+        super.renderPanel(canvas);
         int inner = panelX + 1;
         int bodyY = panelY + Theme.HEADER_HEIGHT + 1;
-        if (!state.linkTab) graphics.fill(inner, bodyY, panelX + SIDE_BAR, barY, Theme.inset());
-        graphics.fill(inner, barY, panelX + panelWidth - 1, panelY + panelHeight - 1, Theme.inset());
-        NowPlaying.drawGlow(graphics, client, player.current().orElse(null), inner, barY, panelWidth - 2, PLAYER_BAR - 1);
-        Theme.horizontalLine(graphics, inner, barY, panelWidth - 2);
-        Theme.frame(graphics, panelX, panelY, panelWidth, panelHeight);
+        if (!state.linkTab) canvas.fill(inner, bodyY, panelX + SIDE_BAR, barY, Theme.inset());
+        canvas.fill(inner, barY, panelX + panelWidth - 1, panelY + panelHeight - 1, Theme.inset());
+        NowPlaying.drawGlow(canvas, client, player.current().orElse(null), inner, barY, panelWidth - 2, PLAYER_BAR - 1);
+        Theme.horizontalLine(canvas, inner, barY, panelWidth - 2);
+        Theme.frame(canvas, panelX, panelY, panelWidth, panelHeight);
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void renderContent(Canvas canvas, int mouseX, int mouseY) {
         if (state.linkTab) {
-            renderDownload(graphics);
+            renderDownload(canvas);
             return;
         }
         Component status = status();
         if (status == null) return;
         int color = notice != null ? Theme.accent() : player.failedTrack().isPresent() ? Theme.DANGER
                 : StatusText.color(client.converter().status());
-        Theme.text(graphics, status, trackList.getX() + Theme.GAP, barY - Theme.GAP - Theme.TEXT_HEIGHT, trackList.getWidth() - 2 * Theme.GAP, color);
+        Theme.text(canvas, status, trackList.getX() + Theme.GAP, barY - Theme.GAP - Theme.TEXT_HEIGHT, trackList.getWidth() - 2 * Theme.GAP, color);
     }
 
-    private void renderDownload(GuiGraphics graphics) {
+    private void renderDownload(Canvas canvas) {
         DownloadStatus download = client.downloads().status();
         int width = contentWidth();
         int y = top + Theme.CONTROL_HEIGHT + Theme.PADDING;
         if (linkInvalid) {
-            renderLines(graphics, Theme.translate("link_invalid"), y, width, Theme.DANGER);
+            renderLines(canvas, Theme.translate("link_invalid"), y, width, Theme.DANGER);
         } else if (download.phase() == Phase.IDLE) {
-            renderLines(graphics, Theme.translate("link.hint"), y, width, Theme.textMuted());
+            renderLines(canvas, Theme.translate("link.hint"), y, width, Theme.textMuted());
         } else {
             if (download.batch() != null && !download.batch().name().isEmpty()) {
-                Theme.text(graphics, download.batch().name(), left, y, width, Theme.text());
+                Theme.text(canvas, download.batch().name(), left, y, width, Theme.text());
                 y += LINE_HEIGHT;
             }
             String subject = StatusText.subject(download);
             if (!subject.isEmpty()) {
-                Theme.text(graphics, subject, left, y, width, Theme.text());
+                Theme.text(canvas, subject, left, y, width, Theme.text());
                 y += LINE_HEIGHT;
             }
             if (download.phase().isRunning()) {
-                Theme.progressBar(graphics, left, y + 3, width, 2, download.totalFraction());
+                Theme.progressBar(canvas, left, y + 3, width, 2, download.totalFraction());
                 y += LINE_HEIGHT;
             }
-            y = renderLines(graphics, StatusText.of(download), y, width, StatusText.color(download));
+            y = renderLines(canvas, StatusText.of(download), y, width, StatusText.color(download));
             if (download.batch() == null || download.batch().failed().isEmpty()) return;
             String failed = String.join("; ", download.batch().failed());
-            renderLines(graphics, Theme.translate("download.failed_tracks", failed), y, width, Theme.textMuted());
+            renderLines(canvas, Theme.translate("download.failed_tracks", failed), y, width, Theme.textMuted());
         }
     }
 
     /** Returns where the next line belongs. */
-    private int renderLines(GuiGraphics graphics, Component text, int y, int width, int color) {
+    private int renderLines(Canvas canvas, Component text, int y, int width, int color) {
         for (FormattedCharSequence line : font.split(text, width)) {
             if (y + LINE_HEIGHT > barY) return y;
-            graphics.drawString(font, line, left, y, color, false);
+            canvas.text(line, left, y, color);
             y += LINE_HEIGHT;
         }
         return y;

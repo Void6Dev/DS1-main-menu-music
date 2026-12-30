@@ -7,3 +7,11 @@ pluginManagement {
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
+
+rootProject.name = 'simplemusicplayer'
+
+// Each version of Minecraft is a project of its own, built from src/ and what is in its folder.
+['1.20.1', '1.21.1', '1.21.11', '26.2', '26.3', '26.4'].each { version ->
+    include version
+    project(":${version}").projectDir = file("versions/${version}")
+}

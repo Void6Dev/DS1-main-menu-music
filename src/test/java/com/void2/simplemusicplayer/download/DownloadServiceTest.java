@@ -74,6 +74,7 @@ class DownloadServiceTest {
         server.createContext("/huge.ogg", exchange -> {
             exchange.sendResponseHeaders(200, 5L << 30);
             exchange.getResponseBody().write(new byte[1000]);
+            exchange.getResponseBody().flush();
             exchange.close();
         });
         server.start();
@@ -151,7 +152,7 @@ class DownloadServiceTest {
         service.start(link("/tone.ogg"), OPTIONS);
         Await.until("it completes", () -> completed.size() == 1);
         assertEquals(Phase.DONE, service.status().phase());
-        assertEquals("tone", title(completed.getFirst()));
+        assertEquals("tone", title(completed.get(0)));
         assertFalse(Files.exists(paths.temp()));
 
         service.start(link("/tone.ogg"), OPTIONS);
@@ -173,7 +174,7 @@ class DownloadServiceTest {
         Await.until("it is running", () -> service.status().phase() == Phase.DOWNLOADING);
         service.start(link("/tone.ogg"), OPTIONS);
         Await.until("the second one completes", () -> completed.size() == 1);
-        assertEquals("tone", title(completed.getFirst()));
+        assertEquals("tone", title(completed.get(0)));
 
         service.start(link("/slow.ogg"), OPTIONS);
         Await.until("it is running", () -> service.status().phase() == Phase.DOWNLOADING);
@@ -252,7 +253,7 @@ class DownloadServiceTest {
         service.start(MediaLink.parse("https://www.youtube.com/watch?v=aaaaaaaaaaa").orElseThrow(), OPTIONS);
         Await.until("it completes", () -> completed.size() == 1);
         assertEquals(List.of("aaaaaaaaaaa.ogg", "aaaaaaaaaaa.title", "previews/aaaaaaaaaaa.png"), savedFiles());
-        assertEquals("Band, Guest - Song aaaaaaaaaaa", title(completed.getFirst()));
+        assertEquals("Band, Guest - Song aaaaaaaaaaa", title(completed.get(0)));
         assertPicture(root.resolve("previews/aaaaaaaaaaa.png"), 24, Color.RED);
     }
 
@@ -265,7 +266,7 @@ class DownloadServiceTest {
         Await.until("it completes", () -> completed.size() == 1);
         assertEquals(3, Files.readAllLines(fakeTools.resolve("log")).size());
 
-        Files.delete(completed.getFirst());
+        Files.delete(completed.get(0));
         Files.delete(fakeTools.resolve("log"));
         Files.writeString(fakeTools.resolve("needed"), "4");
         service.start(refused, OPTIONS);
@@ -281,7 +282,7 @@ class DownloadServiceTest {
                 new ImportOptions(AudioQuality.HIGH, false, CoverStyle.NONE, false, false));
         Await.until("it completes", () -> completed.size() == 1);
         assertEquals(List.of("aaaaaaaaaaa.ogg", "aaaaaaaaaaa.title"), savedFiles());
-        assertEquals("Song aaaaaaaaaaa", title(completed.getFirst()));
+        assertEquals("Song aaaaaaaaaaa", title(completed.get(0)));
     }
 
     @Test
@@ -292,9 +293,9 @@ class DownloadServiceTest {
         assertEquals("Mix", found.name());
         assertEquals(List.of("Song aaaaaaaaaaa", "Song blocked0000", "Song ccccccccccc"),
                 found.tracks().stream().map(RemoteTrack::title).toList(), "without the private video");
-        assertEquals(61.5, found.tracks().getFirst().seconds());
+        assertEquals(61.5, found.tracks().get(0).seconds());
         assertEquals(List.of(), savedFiles(), "nothing is downloaded before the choice");
-        assertFalse(service.isSaved(found.tracks().getFirst()));
+        assertFalse(service.isSaved(found.tracks().get(0)));
 
         service.importTracks(found, found.tracks().subList(1, 3), "My mix", OPTIONS);
         Await.until("it completes", () -> !playlists.isEmpty());
@@ -304,7 +305,7 @@ class DownloadServiceTest {
         assertEquals(1, service.status().batch().saved());
         assertEquals(Phase.DONE, service.status().phase());
         assertTrue(completed.isEmpty(), "an import does not start playing");
-        assertTrue(service.isSaved(found.tracks().getLast()));
+        assertTrue(service.isSaved(found.tracks().get(found.tracks().size() - 1)));
         assertPicture(paths.playlistIcons().resolve(icons.get("My mix")), 48, Color.GREEN);
     }
 
@@ -352,7 +353,7 @@ class DownloadServiceTest {
         service.start(MediaLink.parse("https://open.spotify.com/intl-de/track/" + TRACK + "?si=1").orElseThrow(), OPTIONS);
         Await.until("it completes", () -> completed.size() == 1);
         assertEquals(List.of(TRACK + ".ogg", TRACK + ".title", "previews/" + TRACK + ".png"), savedFiles());
-        assertEquals("Band, Guest - My Song", title(completed.getFirst()));
+        assertEquals("Band, Guest - My Song", title(completed.get(0)));
         assertPicture(root.resolve("previews/" + TRACK + ".png"), 24, Color.BLUE);
         assertEquals(List.of("ytsearch8:Band - My Song", "https://www.youtube.com/watch?v=studiostudi"),
                 Files.readAllLines(fakeTools.resolve("log")), "the studio recording, not the concert");
@@ -366,8 +367,8 @@ class DownloadServiceTest {
         assertEquals("Road", found.name());
         assertTrue(found.complete());
         assertEquals(List.of("My Song", "Unknown thing"), found.tracks().stream().map(RemoteTrack::title).toList());
-        assertEquals("Band, Guest", found.tracks().getFirst().author());
-        assertEquals(201, found.tracks().getFirst().seconds());
+        assertEquals("Band, Guest", found.tracks().get(0).author());
+        assertEquals(201, found.tracks().get(0).seconds());
 
         service.importTracks(found, found.tracks(), "Road", OPTIONS);
         Await.until("it completes", () -> !playlists.isEmpty());

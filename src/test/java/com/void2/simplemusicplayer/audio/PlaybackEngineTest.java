@@ -154,10 +154,10 @@ class PlaybackEngineTest {
         engine.play(TONE, 0, true, 0, 1);
         awaitState(State.PLAYING);
         long second = engine.play(TONE, 0, true, 0.3f, 1);
-        Await.until("both are heard", () -> output.voices.size() == 2 && output.voices.getLast().gain > 0.1f);
-        assertTrue(output.voices.getFirst().gain < 1f, "the old track gets quieter");
+        Await.until("both are heard", () -> output.voices.size() == 2 && output.voices.get(output.voices.size() - 1).gain > 0.1f);
+        assertTrue(output.voices.get(0).gain < 1f, "the old track gets quieter");
         assertEquals(second, engine.snapshot().session());
-        Await.until("only the new one is left", () -> output.voices.size() == 1 && output.voices.getFirst().gain == 1f);
+        Await.until("only the new one is left", () -> output.voices.size() == 1 && output.voices.get(0).gain == 1f);
         assertTrue(finished.isEmpty(), "the end of the old track is nobody's business");
 
         engine.play(TONE, 0, true, 0.3f, 1);

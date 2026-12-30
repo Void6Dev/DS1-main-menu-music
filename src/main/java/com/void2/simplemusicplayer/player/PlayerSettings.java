@@ -1,5 +1,6 @@
 package com.void2.simplemusicplayer.player;
 
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.audio.EqualizerSettings;
 
 /** Player state that is remembered between game launches. */
@@ -9,8 +10,8 @@ public record PlayerSettings(float volume, boolean muted, boolean shuffle, Repea
     public static final PlayerSettings DEFAULT = new PlayerSettings(1f, false, false, RepeatMode.OFF, 1f, EqualizerSettings.DEFAULT);
 
     public PlayerSettings {
-        volume = Float.isFinite(volume) ? Math.clamp(volume, 0f, 1f) : 1f;
-        speed = Float.isFinite(speed) ? Math.clamp(speed, MIN_SPEED, MAX_SPEED) : 1f;
+        volume = Float.isFinite(volume) ? Java17.clamp(volume, 0f, 1f) : 1f;
+        speed = Float.isFinite(speed) ? Java17.clamp(speed, MIN_SPEED, MAX_SPEED) : 1f;
     }
 
     public PlayerSettings withVolume(float volume) {

@@ -1,15 +1,16 @@
 package com.void2.simplemusicplayer.client.gui.widget;
 
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.client.gui.Theme;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
+import com.void2.simplemusicplayer.platform.BaseWidget;
+import com.void2.simplemusicplayer.platform.Canvas;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.util.Mth;
 
 import java.util.function.Consumer;
 
 /** Picks a color: saturation and brightness in the square, hue in the bar to the right of it. */
-public final class ColorField extends AbstractWidget {
+public final class ColorField extends BaseWidget {
     private static final int HUE_WIDTH = 12;
     private static final int HUE_SECTORS = 6;
 
@@ -55,54 +56,54 @@ public final class ColorField extends AbstractWidget {
     }
 
     @Override
-    public void onClick(double mouseX, double mouseY) {
+    protected void press(double mouseX, double mouseY, int button) {
         dragged = mouseX < getX() + squareWidth() + Theme.GAP / 2.0 ? Part.SQUARE : Part.HUE;
         moveTo(mouseX, mouseY);
     }
 
     @Override
-    protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
+    protected void drag(double mouseX, double mouseY) {
         moveTo(mouseX, mouseY);
     }
 
     @Override
-    public void onRelease(double mouseX, double mouseY) {
+    protected void release() {
         dragged = null;
     }
 
     private void moveTo(double mouseX, double mouseY) {
-        float down = (float) Math.clamp((mouseY - getY()) / (height - 1), 0, 1);
+        float down = (float) Java17.clamp((mouseY - getY()) / (height - 1), 0, 1);
         if (dragged == Part.HUE) {
             hue = down;
         } else if (dragged == Part.SQUARE) {
-            saturation = (float) Math.clamp((mouseX - getX()) / (squareWidth() - 1), 0, 1);
+            saturation = (float) Java17.clamp((mouseX - getX()) / (squareWidth() - 1), 0, 1);
             brightness = 1 - down;
         }
         onChange.accept(color());
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void draw(Canvas canvas, int mouseX, int mouseY) {
         int squareWidth = squareWidth();
         for (int column = 0; column < squareWidth; column++) {
             int x = getX() + column;
-            graphics.fillGradient(x, getY(), x + 1, getBottom(), hsv(hue, column / (squareWidth - 1f), 1), 0xFF000000);
+            canvas.gradient(x, getY(), x + 1, getBottom(), hsv(hue, column / (squareWidth - 1f), 1), 0xFF000000);
         }
         int hueX = getRight() - HUE_WIDTH;
         for (int sector = 0; sector < HUE_SECTORS; sector++) {
-            graphics.fillGradient(hueX, getY() + sector * height / HUE_SECTORS, getRight(), getY() + (sector + 1) * height / HUE_SECTORS,
+            canvas.gradient(hueX, getY() + sector * height / HUE_SECTORS, getRight(), getY() + (sector + 1) * height / HUE_SECTORS,
                     hsv(sector / (float) HUE_SECTORS, 1, 1), hsv((sector + 1f) / HUE_SECTORS, 1, 1));
         }
-        graphics.renderOutline(getX() - 1, getY() - 1, squareWidth + 2, height + 2, Theme.controlBorder());
-        graphics.renderOutline(hueX - 1, getY() - 1, HUE_WIDTH + 2, height + 2, Theme.controlBorder());
+        Theme.outline(canvas, getX() - 1, getY() - 1, squareWidth + 2, height + 2, Theme.controlBorder());
+        Theme.outline(canvas, hueX - 1, getY() - 1, HUE_WIDTH + 2, height + 2, Theme.controlBorder());
 
         int markX = getX() + Math.round(saturation * (squareWidth - 1));
         int markY = getY() + Math.round((1 - brightness) * (height - 1));
-        graphics.renderOutline(markX - 3, markY - 3, 7, 7, 0xFF000000);
-        graphics.renderOutline(markX - 2, markY - 2, 5, 5, 0xFFFFFFFF);
+        Theme.outline(canvas, markX - 3, markY - 3, 7, 7, 0xFF000000);
+        Theme.outline(canvas, markX - 2, markY - 2, 5, 5, 0xFFFFFFFF);
         int hueY = getY() + Math.round(hue * (height - 1));
-        graphics.renderOutline(hueX - 2, hueY - 2, HUE_WIDTH + 4, 5, 0xFF000000);
-        graphics.renderOutline(hueX - 1, hueY - 1, HUE_WIDTH + 2, 3, 0xFFFFFFFF);
+        Theme.outline(canvas, hueX - 2, hueY - 2, HUE_WIDTH + 4, 5, 0xFF000000);
+        Theme.outline(canvas, hueX - 1, hueY - 1, HUE_WIDTH + 2, 3, 0xFFFFFFFF);
     }
 
     @Override

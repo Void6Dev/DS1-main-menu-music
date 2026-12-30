@@ -4,18 +4,14 @@ import com.void2.simplemusicplayer.client.Keybind;
 import com.void2.simplemusicplayer.client.MusicClient;
 import com.void2.simplemusicplayer.client.gui.ImportScreen;
 import com.void2.simplemusicplayer.client.gui.PlayerScreen;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.GameEvents;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /** Everything the mod draws over the game outside of its own screens. */
 public final class Overlays {
-    /** Above items and tooltips of the screen below. */
-    private static final float LAYER = 500;
-
     private final MusicClient client;
     private final TrackToast trackToast;
     private final DownloadToast downloadToast;
@@ -26,42 +22,30 @@ public final class Overlays {
         downloadToast = new DownloadToast(client);
     }
 
-    public void listen(IEventBus gameBus) {
+    public void listen() {
         client.player().onTrackStarted(trackToast::show);
         client.player().onBackgroundStarted(track -> {
             if (Minecraft.getInstance().level != null) trackToast.show(track);
         });
-        gameBus.addListener(RenderGuiEvent.Post.class, event -> {
+        GameEvents.onHudDrawn(canvas -> {
             // The hud is also drawn below open screens.
-            if (client.isEnabled() && Minecraft.getInstance().screen == null) renderInWorld(event.getGuiGraphics());
+            if (client.isEnabled() && Platform.screen() == null) canvas.onTop(() -> renderInWorld(canvas));
         });
-        gameBus.addListener(ScreenEvent.Render.Post.class, event -> {
-            if (!showsDownloads()) return;
-            onTop(event.getGuiGraphics(), () -> downloadToast.render(event.getGuiGraphics(), event.getMouseX(), event.getMouseY()));
+        GameEvents.onScreenDrawn((canvas, mouseX, mouseY) -> {
+            if (showsDownloads()) canvas.onTop(() -> downloadToast.render(canvas, mouseX, mouseY));
         });
-        gameBus.addListener(ScreenEvent.MouseButtonPressed.Pre.class, event -> {
-            if (showsDownloads() && downloadToast.click(event.getMouseX(), event.getMouseY())) event.setCanceled(true);
-        });
+        GameEvents.onScreenClick((mouseX, mouseY) -> showsDownloads() && downloadToast.click(mouseX, mouseY));
     }
 
-    private void renderInWorld(GuiGraphics graphics) {
-        onTop(graphics, () -> {
-            if (Keybind.isHudOpen()) QuickHud.render(graphics, client);
-            else trackToast.render(graphics);
-            downloadToast.render(graphics, -1, -1);
-        });
+    private void renderInWorld(Canvas canvas) {
+        if (Keybind.isHudOpen()) QuickHud.render(canvas, client);
+        else trackToast.render(canvas);
+        downloadToast.render(canvas, -1, -1);
     }
 
     /** The player shows downloads itself. */
     private boolean showsDownloads() {
-        Screen screen = Minecraft.getInstance().screen;
+        Screen screen = Platform.screen();
         return client.isEnabled() && !(screen instanceof PlayerScreen || screen instanceof ImportScreen);
-    }
-
-    private static void onTop(GuiGraphics graphics, Runnable drawing) {
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, LAYER);
-        drawing.run();
-        graphics.pose().popPose();
     }
 }

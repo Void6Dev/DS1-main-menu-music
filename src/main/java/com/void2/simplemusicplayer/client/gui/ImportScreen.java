@@ -8,7 +8,8 @@ import com.void2.simplemusicplayer.config.MusicConfig;
 import com.void2.simplemusicplayer.download.LengthLimit;
 import com.void2.simplemusicplayer.download.RemotePlaylist;
 import com.void2.simplemusicplayer.download.RemoteTrack;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -58,7 +59,7 @@ public final class ImportScreen extends ThemedScreen {
     protected void buildContent() {
         applyLimit();
         addHeaderButton(ThemedButton.icon(Icon.SETTINGS, Theme.translate("settings.import"),
-                () -> minecraft.setScreen(new SettingsScreen(this, client, SettingsScreen.Tab.IMPORT))));
+                () -> Platform.show(new SettingsScreen(this, client, SettingsScreen.Tab.IMPORT))));
         int y = top;
         if (MusicConfig.IMPORT_PLAYLIST.get()) {
             ThemedTextField field = new ThemedTextField(left, y, contentWidth(), Theme.translate("playlist.new"), 200, this::accept);
@@ -98,7 +99,7 @@ public final class ImportScreen extends ThemedScreen {
         if (chosen.isEmpty()) return;
         List<RemoteTrack> tracks = chosen.stream().mapToObj(playlist.tracks()::get).toList();
         client.downloads().importTracks(playlist, tracks, name.isBlank() ? playlist.name() : name.strip(), MusicConfig.importOptions());
-        minecraft.setScreen(parent);
+        Platform.show(parent);
     }
 
     @Override
@@ -110,11 +111,11 @@ public final class ImportScreen extends ThemedScreen {
     // ---- drawing ----
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void renderContent(Canvas canvas, int mouseX, int mouseY) {
         int width = contentWidth() - SELECT_WIDTH - Theme.GAP;
-        Theme.text(graphics, summary(), left, Theme.centerText(summaryY, Theme.CONTROL_HEIGHT), width, Theme.textMuted());
+        Theme.text(canvas, summary(), left, Theme.centerText(summaryY, Theme.CONTROL_HEIGHT), width, Theme.textMuted());
         if (playlist.complete()) return;
-        Theme.text(graphics, Theme.translate("import.incomplete", playlist.tracks().size()), left,
+        Theme.text(canvas, Theme.translate("import.incomplete", playlist.tracks().size()), left,
                 bottom - Theme.CONTROL_HEIGHT - Theme.PADDING - Theme.TEXT_HEIGHT, contentWidth(), Theme.textMuted());
     }
 
@@ -145,34 +146,34 @@ public final class ImportScreen extends ThemedScreen {
         }
 
         @Override
-        protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
-            super.onDrag(mouseX, mouseY, dragX, dragY);
+        protected void drag(double mouseX, double mouseY) {
+            super.drag(mouseX, mouseY);
             int row = rowAt(mouseY);
             if (marking && row >= 0) chosen.set(row, mark);
         }
 
         @Override
-        public void onRelease(double mouseX, double mouseY) {
-            super.onRelease(mouseX, mouseY);
+        protected void release() {
+            super.release();
             marking = false;
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, Integer index, int row, int y, boolean hovered, int mouseX, int mouseY) {
+        protected void renderRow(Canvas canvas, Integer index, int row, int y, boolean hovered, int mouseX, int mouseY) {
             RemoteTrack track = playlist.tracks().get(index);
             boolean checked = chosen.get(index);
-            renderRowBackground(graphics, y, false, hovered);
-            Theme.checkBox(graphics, rowLeft() + 3, y + (rowHeight - Theme.CHECK_BOX) / 2, checked);
+            renderRowBackground(canvas, y, false, hovered);
+            Theme.checkBox(canvas, rowLeft() + 3, y + (rowHeight - Theme.CHECK_BOX) / 2, checked);
 
             String end = saved.get(index) ? Theme.translate("import.saved").getString()
                     : track.seconds() > 0 ? Theme.formatTime(track.seconds()) : "";
             int endX = rowRight() - Theme.GAP - Theme.font().width(end);
             int textY = Theme.centerText(y, rowHeight);
-            Theme.text(graphics, end, endX, textY, rowRight() - endX, saved.get(index) ? Theme.accent() : Theme.textMuted());
+            Theme.text(canvas, end, endX, textY, rowRight() - endX, saved.get(index) ? Theme.accent() : Theme.textMuted());
             int textX = rowLeft() + Theme.CHECK_BOX + 3 + Theme.PADDING;
             // Many videos name the artist in the title.
             boolean named = track.title().toLowerCase(Locale.ROOT).contains(track.author().toLowerCase(Locale.ROOT));
-            Theme.trackText(graphics, track.title(), named ? "" : track.author(), textX, textY, endX - Theme.PADDING - textX,
+            Theme.trackText(canvas, track.title(), named ? "" : track.author(), textX, textY, endX - Theme.PADDING - textX,
                     checked ? Theme.text() : Theme.textDisabled(), checked ? Theme.textMuted() : Theme.textDisabled());
         }
 

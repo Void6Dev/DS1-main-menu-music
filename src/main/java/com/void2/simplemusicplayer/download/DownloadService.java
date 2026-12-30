@@ -1,5 +1,6 @@
 package com.void2.simplemusicplayer.download;
 
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.audio.AudioDecoder;
 import com.void2.simplemusicplayer.audio.AudioFileType;
 import com.void2.simplemusicplayer.download.DownloadException.Reason;
@@ -53,8 +54,7 @@ public final class DownloadService implements AutoCloseable {
     private static final long MAX_PICTURE_BYTES = 10L << 20;
     private static final int PLAYLIST_ICON_SIZE = 48;
 
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().name("music-download").daemon().factory());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(Java17.daemons("music-download", Thread.NORM_PRIORITY));
     private final MusicPaths paths;
     private final ToolManager tools;
     private final HttpFetcher http = new HttpFetcher();

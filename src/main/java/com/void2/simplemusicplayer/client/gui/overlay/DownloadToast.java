@@ -9,8 +9,9 @@ import com.void2.simplemusicplayer.config.MusicConfig;
 import com.void2.simplemusicplayer.config.ToastPosition;
 import com.void2.simplemusicplayer.download.DownloadStatus;
 import com.void2.simplemusicplayer.download.DownloadStatus.Phase;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 
 /** Progress of a download or a conversion in the bottom corner; the cross cancels it or hides a failure. */
 final class DownloadToast {
@@ -27,7 +28,7 @@ final class DownloadToast {
 
     private static boolean isInteresting(DownloadStatus status) {
         // The mod's own screens lead to the choice of tracks themselves.
-        boolean choosing = status.phase() == Phase.CHOOSING && !(Minecraft.getInstance().screen instanceof ThemedScreen);
+        boolean choosing = status.phase() == Phase.CHOOSING && !(Platform.screen() instanceof ThemedScreen);
         return status.phase().isRunning() || status.phase() == Phase.FAILED || choosing;
     }
 
@@ -42,19 +43,19 @@ final class DownloadToast {
         return corner.x(screenWidth, WIDTH, Theme.GAP);
     }
 
-    void render(GuiGraphics graphics, int mouseX, int mouseY) {
+    void render(Canvas canvas, int mouseX, int mouseY) {
         DownloadStatus status = status();
         if (!isInteresting(status)) return;
-        int x = x(graphics.guiWidth());
-        int y = graphics.guiHeight() - HEIGHT - Theme.GAP;
+        int x = x(canvas.width());
+        int y = canvas.height() - HEIGHT - Theme.GAP;
         int textWidth = WIDTH - 2 * PADDING - Icon.SIZE - Theme.GAP;
-        Theme.panel(graphics, x, y, WIDTH, HEIGHT);
-        Theme.text(graphics, StatusText.of(status), x + PADDING, y + PADDING, textWidth, StatusText.color(status));
-        Theme.text(graphics, StatusText.subject(status), x + PADDING, y + PADDING + 11, textWidth, Theme.textMuted());
+        Theme.panel(canvas, x, y, WIDTH, HEIGHT);
+        Theme.text(canvas, StatusText.of(status), x + PADDING, y + PADDING, textWidth, StatusText.color(status));
+        Theme.text(canvas, StatusText.subject(status), x + PADDING, y + PADDING + 11, textWidth, Theme.textMuted());
         if (status.phase().isRunning()) {
-            Theme.progressBar(graphics, x + PADDING, y + HEIGHT - PADDING - BAR_HEIGHT, WIDTH - 2 * PADDING, BAR_HEIGHT, status.totalFraction());
+            Theme.progressBar(canvas, x + PADDING, y + HEIGHT - PADDING - BAR_HEIGHT, WIDTH - 2 * PADDING, BAR_HEIGHT, status.totalFraction());
         }
-        Theme.icon(graphics, Icon.CLOSE, crossX(x), y + PADDING, isOverCross(mouseX, mouseY) ? Theme.text() : Theme.textMuted());
+        Theme.icon(canvas, Icon.CLOSE, crossX(x), y + PADDING, isOverCross(mouseX, mouseY) ? Theme.text() : Theme.textMuted());
     }
 
     private static int crossX(int x) {

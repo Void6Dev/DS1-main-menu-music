@@ -4,9 +4,9 @@ import com.void2.simplemusicplayer.client.MusicClient;
 import com.void2.simplemusicplayer.client.gui.Icon;
 import com.void2.simplemusicplayer.client.gui.Theme;
 import com.void2.simplemusicplayer.library.Track;
+import com.void2.simplemusicplayer.platform.BaseWidget;
+import com.void2.simplemusicplayer.platform.Canvas;
 import com.void2.simplemusicplayer.player.MusicPlayer;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 import java.util.Locale;
 
 /** Cover, song and artist of the current track; the tooltip shows the full title and the place in the queue. */
-public final class NowPlaying extends AbstractWidget {
+public final class NowPlaying extends BaseWidget {
     private static final int LINE_HEIGHT = 11;
 
     private final MusicClient client;
@@ -29,25 +29,25 @@ public final class NowPlaying extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        render(graphics, client, getX(), getY(), width, height);
+    protected void draw(Canvas canvas, int mouseX, int mouseY) {
+        render(canvas, client, getX(), getY(), width, height);
         updateTooltip();
     }
 
     /** Draws the cover and two lines beside it; the notifications show the current track in the same way. */
-    public static void render(GuiGraphics graphics, MusicClient client, int x, int y, int width, int height) {
+    public static void render(Canvas canvas, MusicClient client, int x, int y, int width, int height) {
         Track track = client.player().current().orElse(null);
-        drawCover(graphics, client, track, x, y, height);
+        drawCover(canvas, client, track, x, y, height);
         int textX = x + height + Theme.GAP + 2;
         int textY = y + (height - LINE_HEIGHT - Theme.TEXT_HEIGHT) / 2;
         int textWidth = x + width - textX;
         if (track == null) {
-            Theme.text(graphics, Theme.translate("nothing_playing"), textX, Theme.centerText(y, height), textWidth, Theme.textMuted());
+            Theme.text(canvas, Theme.translate("nothing_playing"), textX, Theme.centerText(y, height), textWidth, Theme.textMuted());
             return;
         }
-        Theme.movingText(graphics, track.song(), textX, textY, textWidth, Theme.text());
+        Theme.movingText(canvas, track.song(), textX, textY, textWidth, Theme.text());
         String secondLine = track.artist().isEmpty() ? status(client).getString() : track.artist();
-        Theme.text(graphics, secondLine, textX, textY + LINE_HEIGHT, textWidth, Theme.textMuted());
+        Theme.text(canvas, secondLine, textX, textY + LINE_HEIGHT, textWidth, Theme.textMuted());
     }
 
     private void updateTooltip() {
@@ -75,10 +75,10 @@ public final class NowPlaying extends AbstractWidget {
     }
 
     /** @param track may be null */
-    public static void drawCover(GuiGraphics graphics, MusicClient client, Track track, int x, int y, int size) {
-        if (track != null && client.covers().draw(graphics, track.cover(), x, y, size)) return;
-        Theme.round(graphics, x, y, size, size, Theme.control());
-        Theme.icon(graphics, Icon.MUSIC, x + (size - Icon.SIZE) / 2, y + (size - Icon.SIZE) / 2, Theme.textDisabled());
+    public static void drawCover(Canvas canvas, MusicClient client, Track track, int x, int y, int size) {
+        if (track != null && client.covers().draw(canvas, track.cover(), x, y, size)) return;
+        Theme.round(canvas, x, y, size, size, Theme.control());
+        Theme.icon(canvas, Icon.MUSIC, x + (size - Icon.SIZE) / 2, y + (size - Icon.SIZE) / 2, Theme.textDisabled());
     }
 
     /**
@@ -86,8 +86,8 @@ public final class NowPlaying extends AbstractWidget {
      *
      * @param track may be null
      */
-    public static void drawGlow(GuiGraphics graphics, MusicClient client, Track track, int x, int y, int width, int height) {
-        if (track != null) Theme.glow(graphics, x, y, width, height, client.covers().colorOf(track.cover(), Theme.accentDim()));
+    public static void drawGlow(Canvas canvas, MusicClient client, Track track, int x, int y, int width, int height) {
+        if (track != null) Theme.glow(canvas, x, y, width, height, client.covers().colorOf(track.cover(), Theme.accentDim()));
     }
 
     @Override

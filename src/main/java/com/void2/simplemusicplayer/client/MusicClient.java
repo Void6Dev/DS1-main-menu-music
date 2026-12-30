@@ -1,5 +1,6 @@
 package com.void2.simplemusicplayer.client;
 
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.SimpleMusicPlayer;
 import com.void2.simplemusicplayer.audio.AudioDecoder;
 import com.void2.simplemusicplayer.audio.AudioFileType;
@@ -28,6 +29,8 @@ import com.void2.simplemusicplayer.library.Track;
 import com.void2.simplemusicplayer.library.TrackCache;
 import com.void2.simplemusicplayer.library.TrackLibrary;
 import com.void2.simplemusicplayer.library.TrackSource;
+import com.void2.simplemusicplayer.platform.GameEvents;
+import com.void2.simplemusicplayer.platform.Platform;
 import com.void2.simplemusicplayer.player.BackgroundMusic;
 import com.void2.simplemusicplayer.player.JukeboxPause;
 import com.void2.simplemusicplayer.player.MusicPlayer;
@@ -35,12 +38,6 @@ import com.void2.simplemusicplayer.player.PlayerState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderTooltipEvent;
-import net.neoforged.neoforge.client.event.SelectMusicEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.GameShuttingDownEvent;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -69,11 +66,9 @@ public final class MusicClient {
 
     private final Minecraft minecraft;
     /** Runs one task after another, so changes of the same file never overlap. */
-    private final ExecutorService files = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().name("music-files").daemon().factory());
+    private final ExecutorService files = Executors.newSingleThreadExecutor(Java17.daemons("music-files", Thread.NORM_PRIORITY));
     /** Reads covers, durations and waveforms. */
-    private final ExecutorService media = Executors.newFixedThreadPool(2,
-            Thread.ofPlatform().name("music-media-", 0).daemon().priority(Thread.MIN_PRIORITY).factory());
+    private final ExecutorService media = Executors.newFixedThreadPool(2, Java17.daemons("music-media", Thread.MIN_PRIORITY));
     private final BrowseState browseState = new BrowseState();
     private final PlaylistStore playlists;
     private final TrackLibrary library;
@@ -130,14 +125,12 @@ public final class MusicClient {
         client.playlists.onChanged(client::updateQueue);
         client.library.refresh().thenRunAsync(() -> client.libraryLoaded = true, minecraft);
 
-        IEventBus gameBus = NeoForge.EVENT_BUS;
-        gameBus.addListener(ClientTickEvent.Post.class, event -> client.tick());
-        gameBus.addListener(SelectMusicEvent.class, client::silenceVanillaMusic);
-        gameBus.addListener(GameShuttingDownEvent.class, event -> client.close());
-        gameBus.addListener(RenderTooltipEvent.Color.class, Theme::styleTooltip);
-        Keybind.listen(gameBus, client);
-        MenuButtons.listen(gameBus, client);
-        client.overlays.listen(gameBus);
+        GameEvents.onTickEnd(client::tick);
+        GameEvents.onShutdown(client::close);
+        GameEvents.silenceGameMusicWhile(client.player::isActive);
+        Keybind.listen(client);
+        MenuButtons.listen(client);
+        client.overlays.listen();
         return client;
     }
 
@@ -326,7 +319,7 @@ public final class MusicClient {
 
     private void updateBackgroundMusic() {
         // The first start waits for the loading screen, but a later resource reload must not interrupt the music.
-        if (!resumeDecided || minecraft.getOverlay() != null && !player.isActive()) return;
+        if (!resumeDecided || Platform.isLoading() && !player.isActive()) return;
         boolean record = MusicConfig.PAUSE_FOR_JUKEBOX.get() && world.isRecordHeard();
         jukeboxPause.tick(record);
         // Nothing may start while the record plays.
@@ -337,10 +330,10 @@ public final class MusicClient {
 
     /** Opens the player, or closes it if it is already open. */
     public void togglePlayerScreen() {
-        if (minecraft.screen instanceof PlayerScreen open) {
+        if (Platform.screen() instanceof PlayerScreen open) {
             open.onClose();
         } else {
-            minecraft.setScreen(new PlayerScreen(minecraft.screen, this));
+            Platform.show(new PlayerScreen(Platform.screen(), this));
         }
     }
 
@@ -364,7 +357,7 @@ public final class MusicClient {
     }
 
     private void resumeLastTrack() {
-        if (resumeDecided || !libraryLoaded || minecraft.getOverlay() != null) return;
+        if (resumeDecided || !libraryLoaded || Platform.isLoading()) return;
         resumeDecided = true;
         PlayerState last = stateSaver.state();
         if (!MusicConfig.RESUME_ON_LAUNCH.get() || last.lastTrack().isEmpty() || player.isActive()) return;
@@ -382,10 +375,6 @@ public final class MusicClient {
         } catch (InvalidPathException e) {
             return Optional.empty();
         }
-    }
-
-    private void silenceVanillaMusic(SelectMusicEvent event) {
-        if (player.isActive()) event.overrideMusic(null);
     }
 
     private static double readDuration(Track track) throws IOException {

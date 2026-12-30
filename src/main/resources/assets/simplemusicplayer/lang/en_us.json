@@ -228,6 +228,7 @@
   "gui.simplemusicplayer.help.scope.world": "world",
   "gui.simplemusicplayer.help.scope.anywhere": "everywhere",
   "key.categories.simplemusicplayer": "Music player",
+  "key.category.simplemusicplayer.player": "Music player",
   "key.simplemusicplayer.play_pause": "Play / pause",
   "key.simplemusicplayer.next_track": "Next track",
   "key.simplemusicplayer.previous_track": "Previous track",

@@ -4,8 +4,8 @@ import com.void2.simplemusicplayer.client.MusicClient;
 import com.void2.simplemusicplayer.client.gui.Icon;
 import com.void2.simplemusicplayer.client.gui.Theme;
 import com.void2.simplemusicplayer.library.Track;
+import com.void2.simplemusicplayer.platform.Canvas;
 import com.void2.simplemusicplayer.player.PlayQueue.Entry;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -46,29 +46,29 @@ public final class QueueList extends ScrollList<Entry> {
     }
 
     @Override
-    protected void renderRow(GuiGraphics graphics, Entry entry, int index, int y, boolean hovered, int mouseX, int mouseY) {
+    protected void renderRow(Canvas canvas, Entry entry, int index, int y, boolean hovered, int mouseX, int mouseY) {
         Track track = entry.track();
         int currentIndex = client.player().lineupIndex();
         boolean current = index == currentIndex;
-        renderRowBackground(graphics, y, current, hovered);
+        renderRowBackground(canvas, y, current, hovered);
 
         int textX = rowLeft() + Theme.GAP;
         int textY = Theme.centerText(y, rowHeight);
         if (entry.extra()) {
-            graphics.fill(rowLeft(), y + 2, rowLeft() + MARK_WIDTH, y + rowHeight - 2, Theme.accent());
+            canvas.fill(rowLeft(), y + 2, rowLeft() + MARK_WIDTH, y + rowHeight - 2, Theme.accent());
             textX += MARK_WIDTH;
         }
         int endX;
         if (hovered && isRemovable(entry)) {
             endX = removeX();
-            Theme.icon(graphics, Icon.CLOSE, endX, y + (rowHeight - Icon.SIZE) / 2, mouseX >= endX ? Theme.text() : Theme.textMuted());
+            Theme.icon(canvas, Icon.CLOSE, endX, y + (rowHeight - Icon.SIZE) / 2, mouseX >= endX ? Theme.text() : Theme.textMuted());
         } else {
             String duration = client.durations().get(track).map(Theme::formatTime).orElse("");
             endX = rowRight() - Theme.GAP - Theme.font().width(duration);
-            Theme.text(graphics, duration, endX, textY, rowRight() - endX, Theme.textMuted());
+            Theme.text(canvas, duration, endX, textY, rowRight() - endX, Theme.textMuted());
         }
         int color = current ? Theme.accent() : index < currentIndex ? Theme.textMuted() : Theme.text();
-        Theme.trackText(graphics, track, textX, textY, endX - Theme.GAP - textX, color);
+        Theme.trackText(canvas, track, textX, textY, endX - Theme.GAP - textX, color);
     }
 
     @Override

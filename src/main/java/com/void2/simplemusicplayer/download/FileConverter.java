@@ -1,5 +1,6 @@
 package com.void2.simplemusicplayer.download;
 
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.download.DownloadException.Reason;
 import com.void2.simplemusicplayer.download.DownloadStatus.Batch;
 import com.void2.simplemusicplayer.download.DownloadStatus.Phase;
@@ -28,8 +29,7 @@ public final class FileConverter implements AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger(FileConverter.class);
     private static final Duration TIMEOUT = Duration.ofMinutes(15);
 
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().name("music-converter").daemon().factory());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(Java17.daemons("music-converter", Thread.NORM_PRIORITY));
     private final ToolManager tools;
     private final TrackLibrary library;
     /** Files that were tried already; a damaged one must not be tried forever. */

@@ -1,0 +1,20 @@
+// Minecraft 1.20.1. There the game has obfuscated names, which the finished jar has to use as well.
+apply from: rootProject.file('gradle/common.gradle')
+
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.named('jar', Jar).configure {
+    manifest.attributes 'MixinConfigs': "${mod_id}.mixins.json"
+}
+
+// The jars of all versions are collected in one place.
+tasks.named('reobfJar').configure {
+    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
+}

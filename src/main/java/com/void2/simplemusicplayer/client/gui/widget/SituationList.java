@@ -5,7 +5,7 @@ import com.void2.simplemusicplayer.client.gui.Theme;
 import com.void2.simplemusicplayer.config.MusicChoice;
 import com.void2.simplemusicplayer.config.MusicConfig;
 import com.void2.simplemusicplayer.config.Situation;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -40,16 +40,16 @@ public final class SituationList extends ScrollList<Situation> {
     }
 
     @Override
-    protected void renderRow(GuiGraphics graphics, Situation situation, int index, int y, boolean hovered, int mouseX, int mouseY) {
-        renderRowBackground(graphics, y, client.situation().filter(situation::equals).isPresent(), hovered);
+    protected void renderRow(Canvas canvas, Situation situation, int index, int y, boolean hovered, int mouseX, int mouseY) {
+        renderRowBackground(canvas, y, client.situation().filter(situation::equals).isPresent(), hovered);
         int half = (rowRight() - rowLeft()) / 2;
         int textY = Theme.centerText(y, rowHeight);
-        Theme.text(graphics, nameOf(situation), rowLeft() + Theme.GAP, textY, half - 2 * Theme.GAP, Theme.text());
+        Theme.text(canvas, nameOf(situation), rowLeft() + Theme.GAP, textY, half - 2 * Theme.GAP, Theme.text());
 
         MusicChoice choice = MusicConfig.musicOf(situation);
         String music = Theme.fit(client.nameOf(choice).getString(), half - Theme.GAP);
         int color = choice.isNothing() ? Theme.textDisabled() : client.tracks(choice).isEmpty() ? Theme.textMuted() : Theme.accent();
-        Theme.text(graphics, music, rowRight() - Theme.GAP - Theme.font().width(music), textY, half, color);
+        Theme.text(canvas, music, rowRight() - Theme.GAP - Theme.font().width(music), textY, half, color);
     }
 
     @Override

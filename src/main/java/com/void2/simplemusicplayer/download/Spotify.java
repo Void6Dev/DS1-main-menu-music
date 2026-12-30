@@ -112,7 +112,7 @@ final class Spotify {
         List<Image> images = entity.visualIdentity().image().stream().filter(image -> image.url() != null)
                 .sorted(Comparator.comparingInt(Image::maxWidth)).toList();
         Optional<Image> good = images.stream().filter(image -> image.maxWidth() >= GOOD_COVER_SIZE).findFirst();
-        return good.map(Image::url).orElse(images.isEmpty() ? "" : images.getLast().url());
+        return good.map(Image::url).orElse(images.isEmpty() ? "" : images.get(images.size() - 1).url());
     }
 
     /** Spotify joins artists with non-breaking spaces, which the font of the game does not have. */

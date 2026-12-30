@@ -66,8 +66,8 @@ final class YtDlp {
         OutputParser output = list(playlistCommand(link), folder);
         String name = output.playlist.title() == null ? "" : output.playlist.title();
         // The largest picture comes last.
-        String cover = output.playlist.thumbnails() == null || output.playlist.thumbnails().isEmpty()
-                ? "" : Objects.requireNonNullElse(output.playlist.thumbnails().getLast().url(), "");
+        var pictures = output.playlist.thumbnails();
+        String cover = pictures == null || pictures.isEmpty() ? "" : Objects.requireNonNullElse(pictures.get(pictures.size() - 1).url(), "");
         return new RemotePlaylist(link, name.isBlank() ? "YouTube" : name, cover, output.tracks(), output.entries.size() < MAX_PLAYLIST_SIZE);
     }
 

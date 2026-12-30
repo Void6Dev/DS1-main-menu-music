@@ -6,8 +6,8 @@ import com.void2.simplemusicplayer.client.gui.widget.ScrollList;
 import com.void2.simplemusicplayer.client.gui.widget.ThemedButton;
 import com.void2.simplemusicplayer.config.MusicConfig;
 import com.void2.simplemusicplayer.library.Playlist;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -74,7 +74,7 @@ public final class PlaylistLookScreen extends ThemedScreen {
         int gridY = iconLabelY + Theme.CONTROL_HEIGHT + 2;
         hintY = bottom - Theme.CONTROL_HEIGHT - Theme.PADDING - HINT_HEIGHT;
         int gridBottom = hintY - Theme.GAP;
-        addRenderableWidget(ThemedButton.icon(Icon.FOLDER, Theme.translate("icon.open_folder"), () -> Util.getPlatform().openPath(iconFolder))
+        addRenderableWidget(ThemedButton.icon(Icon.FOLDER, Theme.translate("icon.open_folder"), () -> Platform.open(iconFolder))
                 .at(right - Theme.CONTROL_HEIGHT, iconLabelY));
         double scroll = grid == null ? 0 : grid.scroll();
         grid = addRenderableWidget(new IconGrid(left, gridY, contentWidth(), gridBottom - gridY));
@@ -88,7 +88,7 @@ public final class PlaylistLookScreen extends ThemedScreen {
     }
 
     private void pickColor() {
-        minecraft.setScreen(new ColorPickerScreen(this, Theme.translate("color"), shownColor(),
+        Platform.show(new ColorPickerScreen(this, Theme.translate("color"), shownColor(),
                 picked -> color = MusicConfig.formatColor(picked)));
     }
 
@@ -105,7 +105,7 @@ public final class PlaylistLookScreen extends ThemedScreen {
                 badFile = error == null ? "" : file.getFileName().toString();
                 if (error != null) return;
                 icon = name;
-                if (minecraft.screen == this) rebuildWidgets();
+                if (Platform.screen() == this) rebuildWidgets();
             }, minecraft);
         }
     }
@@ -123,13 +123,13 @@ public final class PlaylistLookScreen extends ThemedScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
-        Theme.text(graphics, Theme.translate("icon"), left, Theme.centerText(iconLabelY, Theme.CONTROL_HEIGHT),
+    protected void renderContent(Canvas canvas, int mouseX, int mouseY) {
+        Theme.text(canvas, Theme.translate("icon"), left, Theme.centerText(iconLabelY, Theme.CONTROL_HEIGHT),
                 contentWidth() - Theme.CONTROL_HEIGHT - Theme.GAP, Theme.text());
         Component hint = badFile.isEmpty() ? Theme.translate("icon.hint") : Theme.translate("icon.bad_file", badFile);
         int y = hintY;
         for (FormattedCharSequence line : font.split(hint, contentWidth()).stream().limit(HINT_HEIGHT / HINT_LINE).toList()) {
-            graphics.drawString(font, line, left, y, badFile.isEmpty() ? Theme.textMuted() : Theme.DANGER, false);
+            canvas.text(line, left, y, badFile.isEmpty() ? Theme.textMuted() : Theme.DANGER);
             y += HINT_LINE;
         }
     }
@@ -147,21 +147,21 @@ public final class PlaylistLookScreen extends ThemedScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, List<String> row, int index, int y, boolean hovered, int mouseX, int mouseY) {
+        protected void renderRow(Canvas canvas, List<String> row, int index, int y, boolean hovered, int mouseX, int mouseY) {
             for (int column = 0; column < row.size(); column++) {
                 String name = row.get(column);
                 int x = rowLeft() + column * CELL;
                 boolean underMouse = hovered && mouseX >= x && mouseX < x + CELL;
                 boolean selected = name.equals(icon);
                 if (underMouse || selected) {
-                    Theme.box(graphics, x + 1, y + 1, CELL - 2, CELL - 2, underMouse ? Theme.controlHover() : Theme.control(),
+                    Theme.box(canvas, x + 1, y + 1, CELL - 2, CELL - 2, underMouse ? Theme.controlHover() : Theme.control(),
                             selected ? Theme.accent() : Theme.controlHover());
                 }
                 int offset = (CELL - ICON_SIZE) / 2;
                 if (name.isEmpty()) {
-                    Theme.icon(graphics, Icon.MUSIC, x + (CELL - Icon.SIZE) / 2, y + (CELL - Icon.SIZE) / 2, shownColor());
+                    Theme.icon(canvas, Icon.MUSIC, x + (CELL - Icon.SIZE) / 2, y + (CELL - Icon.SIZE) / 2, shownColor());
                 } else {
-                    client.playlistIcons().draw(graphics, iconFolder.resolve(name), x + offset, y + offset, ICON_SIZE);
+                    client.playlistIcons().draw(canvas, iconFolder.resolve(name), x + offset, y + offset, ICON_SIZE);
                 }
             }
         }

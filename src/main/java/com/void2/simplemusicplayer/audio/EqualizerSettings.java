@@ -1,5 +1,7 @@
 package com.void2.simplemusicplayer.audio;
 
+import com.void2.simplemusicplayer.Java17;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -24,7 +26,7 @@ public record EqualizerSettings(boolean enabled, float preamp, List<Float> gains
     }
 
     private static float limit(float gain) {
-        return Float.isFinite(gain) ? Math.clamp(gain, -MAX_GAIN, MAX_GAIN) : 0f;
+        return Float.isFinite(gain) ? Java17.clamp(gain, -MAX_GAIN, MAX_GAIN) : 0f;
     }
 
     public EqualizerSettings withEnabled(boolean enabled) {

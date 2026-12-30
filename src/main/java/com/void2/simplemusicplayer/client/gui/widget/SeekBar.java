@@ -2,7 +2,7 @@ package com.void2.simplemusicplayer.client.gui.widget;
 
 import com.void2.simplemusicplayer.client.MusicClient;
 import com.void2.simplemusicplayer.client.gui.Theme;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
 
 /** Position in the track, drawn over its waveform between the two times. */
 public final class SeekBar extends Slider {
@@ -41,23 +41,23 @@ public final class SeekBar extends Slider {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void draw(Canvas canvas, int mouseX, int mouseY) {
         double duration = duration();
         active = client.player().isActive() && duration > 0;
-        renderBars(graphics);
+        renderBars(canvas);
 
         boolean pointing = active && isHovered() && !isDragged() && mouseX >= barsX() && mouseX < barsX() + barsWidth();
-        if (pointing) graphics.fill(mouseX, getY(), mouseX + 1, getBottom(), Theme.text());
+        if (pointing) canvas.fill(mouseX, getY(), mouseX + 1, getBottom(), Theme.text());
 
         // While the mouse is over the bars, the first time tells where a click would lead.
         String played = Theme.formatTime((pointing ? valueAt(mouseX, mouseY) : shownValue()) * duration);
         String total = Theme.formatTime(duration);
         int textY = Theme.centerText(getY(), height);
-        Theme.text(graphics, played, getX(), textY, width, pointing || isDragged() ? Theme.accent() : Theme.textMuted());
-        Theme.text(graphics, total, getRight() - Theme.font().width(total), textY, width, Theme.textMuted());
+        Theme.text(canvas, played, getX(), textY, width, pointing || isDragged() ? Theme.accent() : Theme.textMuted());
+        Theme.text(canvas, total, getRight() - Theme.font().width(total), textY, width, Theme.textMuted());
     }
 
-    private void renderBars(GuiGraphics graphics) {
+    private void renderBars(Canvas canvas) {
         float[] waveform = active ? client.player().current().flatMap(client.waveforms()::get).orElse(null) : null;
         int left = barsX();
         int count = barsWidth() / BAR_DISTANCE;
@@ -69,7 +69,7 @@ public final class SeekBar extends Slider {
             int x = left + bar * BAR_DISTANCE;
             int middle = getY() + height / 2;
             int color = active && bar < playedBars ? Theme.accent() : isHot() ? Theme.textDisabled() : Theme.groove();
-            graphics.fill(x, middle - half, x + BAR_WIDTH, middle + half + 1, color);
+            canvas.fill(x, middle - half, x + BAR_WIDTH, middle + half + 1, color);
         }
     }
 

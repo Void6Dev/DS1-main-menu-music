@@ -5,7 +5,7 @@ import com.void2.simplemusicplayer.client.gui.Icon;
 import com.void2.simplemusicplayer.client.gui.Theme;
 import com.void2.simplemusicplayer.library.Playlist;
 import com.void2.simplemusicplayer.library.TrackSource;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -58,17 +58,17 @@ public final class SourceList extends ScrollList<TrackSource> {
     }
 
     @Override
-    protected void renderRow(GuiGraphics graphics, TrackSource source, int index, int y, boolean hovered, int mouseX, int mouseY) {
+    protected void renderRow(Canvas canvas, TrackSource source, int index, int y, boolean hovered, int mouseX, int mouseY) {
         int color = client.colorOf(source);
         boolean selected = source.equals(opened.get());
-        renderRowBackground(graphics, y, selected, hovered);
+        renderRowBackground(canvas, y, selected, hovered);
 
         int iconX = rowLeft() + 3;
         int iconY = y + (rowHeight - Icon.SIZE) / 2;
         var playlist = client.playlists().find(source.playlistId());
-        boolean custom = playlist.isPresent() && !playlist.get().icon().isEmpty() && client.playlistIcons().draw(graphics,
+        boolean custom = playlist.isPresent() && !playlist.get().icon().isEmpty() && client.playlistIcons().draw(canvas,
                 client.library().paths().playlistIcons().resolve(playlist.get().icon()), iconX, iconY, Icon.SIZE);
-        if (!custom) Theme.icon(graphics, defaultIcon(source), iconX, iconY, color);
+        if (!custom) Theme.icon(canvas, defaultIcon(source), iconX, iconY, color);
 
         // The button of the menu takes the place of the number of tracks.
         boolean menu = hovered && playlist.isPresent();
@@ -76,9 +76,9 @@ public final class SourceList extends ScrollList<TrackSource> {
         int endX = rowRight() - (menu ? Icon.SIZE : Theme.GAP + Theme.font().width(size));
         int textX = iconX + Icon.SIZE + Theme.GAP + 1;
         int textY = Theme.centerText(y, rowHeight);
-        Theme.text(graphics, client.nameOf(source), textX, textY, endX - Theme.GAP - textX, selected || hovered ? Theme.text() : Theme.textMuted());
-        if (menu) Theme.icon(graphics, Icon.DOTS, endX, iconY, mouseX >= endX ? Theme.text() : Theme.textMuted());
-        else Theme.text(graphics, size, endX, textY, rowRight() - endX, Theme.textDisabled());
+        Theme.text(canvas, client.nameOf(source), textX, textY, endX - Theme.GAP - textX, selected || hovered ? Theme.text() : Theme.textMuted());
+        if (menu) Theme.icon(canvas, Icon.DOTS, endX, iconY, mouseX >= endX ? Theme.text() : Theme.textMuted());
+        else Theme.text(canvas, size, endX, textY, rowRight() - endX, Theme.textDisabled());
     }
 
     private static Icon defaultIcon(TrackSource source) {

@@ -88,7 +88,7 @@ class SituationMusicTest {
         tick(6);
         assertEquals(Optional.of(Situation.NIGHT), music.current());
         assertSame(day, music.tick(), "the same music goes on at night");
-        tracks.put(MusicChoice.of("calm"), List.of(day.tracks().getFirst(), day.tracks().getFirst()));
+        tracks.put(MusicChoice.of("calm"), List.of(day.tracks().get(0), day.tracks().get(0)));
         assertEquals(2, music.tick().tracks().size());
         tracks.clear();
         assertEquals("", tick(4), "the playlist was emptied");

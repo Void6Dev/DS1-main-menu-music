@@ -1,19 +1,16 @@
 package com.void2.simplemusicplayer.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.math.Axis;
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.SimpleMusicPlayer;
 import com.void2.simplemusicplayer.config.MusicConfig;
 import com.void2.simplemusicplayer.library.Track;
-import net.minecraft.Util;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.FastColor;
-import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 
 import java.util.List;
 
@@ -124,7 +121,7 @@ public final class Theme {
 
     /** Changes the opacity of a color, for fading. */
     private static int fade(int color, float opacity) {
-        return Palette.withAlpha(color, Math.round((color >>> 24) * Math.clamp(opacity, 0f, 1f)));
+        return Palette.withAlpha(color, Math.round((color >>> 24) * Java17.clamp(opacity, 0f, 1f)));
     }
 
     // ---- text ----
@@ -140,90 +137,93 @@ public final class Theme {
     // ---- shapes ----
 
     /** Background of a screen or a notification: rounded, with a thin border and a soft shadow. */
-    public static void panel(GuiGraphics graphics, int x, int y, int width, int height) {
-        round(graphics, x - 2, y - 1, width + 4, height + 4, SHADOW);
-        round(graphics, x - 1, y - 1, width + 2, height + 3, SHADOW);
-        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, palette().panel());
-        frame(graphics, x, y, width, height);
+    public static void panel(Canvas canvas, int x, int y, int width, int height) {
+        round(canvas, x - 2, y - 1, width + 4, height + 4, SHADOW);
+        round(canvas, x - 1, y - 1, width + 2, height + 3, SHADOW);
+        canvas.fill(x + 1, y + 1, x + width - 1, y + height - 1, palette().panel());
+        frame(canvas, x, y, width, height);
     }
 
     /** The border of a panel; draw it again after filling parts of the panel up to its edge. */
-    public static void frame(GuiGraphics graphics, int x, int y, int width, int height) {
+    public static void frame(Canvas canvas, int x, int y, int width, int height) {
         int color = palette().panelBorder();
         int right = x + width;
         int bottom = y + height;
-        graphics.fill(x + 2, y, right - 2, y + 1, color);
-        graphics.fill(x + 2, bottom - 1, right - 2, bottom, color);
-        graphics.fill(x, y + 2, x + 1, bottom - 2, color);
-        graphics.fill(right - 1, y + 2, right, bottom - 2, color);
-        graphics.fill(x + 1, y + 1, x + 2, y + 2, color);
-        graphics.fill(right - 2, y + 1, right - 1, y + 2, color);
-        graphics.fill(x + 1, bottom - 2, x + 2, bottom - 1, color);
-        graphics.fill(right - 2, bottom - 2, right - 1, bottom - 1, color);
+        canvas.fill(x + 2, y, right - 2, y + 1, color);
+        canvas.fill(x + 2, bottom - 1, right - 2, bottom, color);
+        canvas.fill(x, y + 2, x + 1, bottom - 2, color);
+        canvas.fill(right - 1, y + 2, right, bottom - 2, color);
+        canvas.fill(x + 1, y + 1, x + 2, y + 2, color);
+        canvas.fill(right - 2, y + 1, right - 1, y + 2, color);
+        canvas.fill(x + 1, bottom - 2, x + 2, bottom - 1, color);
+        canvas.fill(right - 2, bottom - 2, right - 1, bottom - 1, color);
     }
 
     /** A rectangle without its corner pixels. */
-    public static void round(GuiGraphics graphics, int x, int y, int width, int height, int color) {
-        graphics.fill(x + 1, y, x + width - 1, y + height, color);
-        graphics.fill(x, y + 1, x + 1, y + height - 1, color);
-        graphics.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
+    public static void round(Canvas canvas, int x, int y, int width, int height, int color) {
+        canvas.fill(x + 1, y, x + width - 1, y + height, color);
+        canvas.fill(x, y + 1, x + 1, y + height - 1, color);
+        canvas.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
     }
 
     /** A rounded rectangle with a border of one pixel. */
-    public static void box(GuiGraphics graphics, int x, int y, int width, int height, int fill, int border) {
-        round(graphics, x, y, width, height, border);
-        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, fill);
+    public static void box(Canvas canvas, int x, int y, int width, int height, int fill, int border) {
+        round(canvas, x, y, width, height, border);
+        canvas.fill(x + 1, y + 1, x + width - 1, y + height - 1, fill);
+    }
+
+    /** A border of one pixel with sharp corners. */
+    public static void outline(Canvas canvas, int x, int y, int width, int height, int color) {
+        canvas.fill(x, y, x + width, y + 1, color);
+        canvas.fill(x, y + height - 1, x + width, y + height, color);
+        canvas.fill(x, y + 1, x + 1, y + height - 1, color);
+        canvas.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
     }
 
     /** The color of a cover that fades out to the right. */
-    public static void glow(GuiGraphics graphics, int x, int y, int width, int height, int color) {
-        // The game only draws gradients from top to bottom, so this one is turned.
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y + height, 0);
-        graphics.pose().mulPose(Axis.ZP.rotationDegrees(-90));
-        graphics.fillGradient(0, 0, height, width, fade(color, GLOW), fade(color, 0));
-        graphics.pose().popPose();
+    public static void glow(Canvas canvas, int x, int y, int width, int height, int color) {
+        canvas.gradientToRight(x, y, x + width, y + height, fade(color, GLOW), fade(color, 0));
     }
 
     /** A bar that is filled from the left; with an unknown fraction a part of it runs back and forth. */
-    public static void progressBar(GuiGraphics graphics, int x, int y, int width, int height, double fraction) {
-        graphics.fill(x, y, x + width, y + height, groove());
+    public static void progressBar(Canvas canvas, int x, int y, int width, int height, double fraction) {
+        canvas.fill(x, y, x + width, y + height, groove());
         if (fraction >= 0) {
-            graphics.fill(x, y, x + (int) Math.round(width * Math.min(1, fraction)), y + height, accent());
+            canvas.fill(x, y, x + (int) Math.round(width * Math.min(1, fraction)), y + height, accent());
         } else {
             int part = width / 3;
-            double phase = Util.getMillis() % 1600 / 800.0;
+            double phase = Platform.millis() % 1600 / 800.0;
             int start = (int) ((phase < 1 ? phase : 2 - phase) * (width - part));
-            graphics.fill(x + start, y, x + start + part, y + height, accent());
+            canvas.fill(x + start, y, x + start + part, y + height, accent());
         }
     }
 
     /** Three bars that dance while music plays. They take the place of an icon. */
-    public static void playingBars(GuiGraphics graphics, int x, int y, boolean moving) {
+    public static void playingBars(Canvas canvas, int x, int y, boolean moving) {
         for (int bar = 0; bar < 3; bar++) {
-            double wave = moving ? Math.sin(Util.getMillis() / (130.0 + 35 * bar) + 2 * bar) : -0.6;
+            double wave = moving ? Math.sin(Platform.millis() / (130.0 + 35 * bar) + 2 * bar) : -0.6;
             int height = (int) Math.round(5 + 3 * wave);
             int left = x + 2 + 3 * bar;
-            graphics.fill(left, y + 10 - height, left + 2, y + 10, accent());
+            canvas.fill(left, y + 10 - height, left + 2, y + 10, accent());
         }
     }
 
     /** Six dots that tell that a row can be dragged. */
-    public static void grip(GuiGraphics graphics, int x, int y, int color) {
+    public static void grip(Canvas canvas, int x, int y, int color) {
         for (int dot = 0; dot < 6; dot++) {
             int left = x + dot % 2 * 2;
             int top = y + dot / 2 * 2;
-            graphics.fill(left, top, left + 1, top + 1, color);
+            canvas.fill(left, top, left + 1, top + 1, color);
         }
     }
 
-    public static void checkBox(GuiGraphics graphics, int x, int y, boolean checked) {
-        round(graphics, x, y, CHECK_BOX, CHECK_BOX, checked ? accent() : groove());
+    public static void checkBox(Canvas canvas, int x, int y, boolean checked) {
+        round(canvas, x, y, CHECK_BOX, CHECK_BOX, checked ? accent() : groove());
         if (!checked) return;
         for (int column = 0; column < CHECK_MARK.length; column++) {
             int left = x + 2 + column;
             int top = y + CHECK_MARK[column];
-            graphics.fill(left, top, left + 1, top + 2, onAccent());
+            canvas.fill(left, top, left + 1, top + 2, onAccent());
         }
     }
 
@@ -233,11 +233,11 @@ public final class Theme {
     }
 
     /** Draws a key of the keyboard and returns its width. */
-    public static int key(GuiGraphics graphics, String name, int x, int y) {
+    public static int key(Canvas canvas, String name, int x, int y) {
         int width = keyWidth(name);
-        round(graphics, x, y, width, TEXT_HEIGHT + 4, controlBorder());
-        round(graphics, x, y, width, TEXT_HEIGHT + 3, control());
-        graphics.drawString(font(), name, x + 3, y + 2, text(), false);
+        round(canvas, x, y, width, TEXT_HEIGHT + 4, controlBorder());
+        round(canvas, x, y, width, TEXT_HEIGHT + 3, control());
+        canvas.text(name, x + 3, y + 2, text());
         return width;
     }
 
@@ -245,68 +245,61 @@ public final class Theme {
         return font().width(name) + 5;
     }
 
-    /** Restyles the tooltips of the mod's own screens; vanilla screens keep the vanilla look. */
-    public static void styleTooltip(RenderTooltipEvent.Color event) {
-        if (!(Minecraft.getInstance().screen instanceof ThemedScreen)) return;
-        event.setBackground(control());
-        event.setBorderStart(controlBorder());
-        event.setBorderEnd(controlBorder());
+    /** The mod's own screens have tooltips of this look; vanilla screens keep the vanilla one. */
+    public static boolean stylesTooltips() {
+        return Platform.screen() instanceof ThemedScreen;
     }
 
-    public static void horizontalLine(GuiGraphics graphics, int x, int y, int width) {
-        graphics.fill(x, y, x + width, y + 1, controlBorder());
+    public static void horizontalLine(Canvas canvas, int x, int y, int width) {
+        canvas.fill(x, y, x + width, y + 1, controlBorder());
     }
 
-    public static void icon(GuiGraphics graphics, Icon icon, int x, int y, int color) {
-        RenderSystem.enableBlend();
-        graphics.setColor(FastColor.ARGB32.red(color) / 255f, FastColor.ARGB32.green(color) / 255f,
-                FastColor.ARGB32.blue(color) / 255f, FastColor.ARGB32.alpha(color) / 255f);
-        graphics.blitSprite(icon.sprite, x, y, Icon.SIZE, Icon.SIZE);
-        graphics.setColor(1f, 1f, 1f, 1f);
+    public static void icon(Canvas canvas, Icon icon, int x, int y, int color) {
+        canvas.sprite(icon.sprite, x, y, Icon.SIZE, color);
     }
 
     /** Draws one line, shortened with an ellipsis if it is wider than {@code maxWidth}. */
-    public static void text(GuiGraphics graphics, String text, int x, int y, int maxWidth, int color) {
-        graphics.drawString(font(), fit(text, maxWidth), x, y, color, false);
+    public static void text(Canvas canvas, String text, int x, int y, int maxWidth, int color) {
+        canvas.text(fit(text, maxWidth), x, y, color);
     }
 
     /** Draws one line; one that does not fit moves slowly to its end and back. */
-    public static void movingText(GuiGraphics graphics, String text, int x, int y, int maxWidth, int color) {
+    public static void movingText(Canvas canvas, String text, int x, int y, int maxWidth, int color) {
         int hidden = font().width(text) - maxWidth;
         if (hidden <= 0) {
-            graphics.drawString(font(), text, x, y, color, false);
+            canvas.text(text, x, y, color);
             return;
         }
         long way = hidden * TEXT_MILLIS_PER_PIXEL;
-        long time = Util.getMillis() % (2 * (way + TEXT_PAUSE_MILLIS));
+        long time = Platform.millis() % (2 * (way + TEXT_PAUSE_MILLIS));
         boolean back = time >= way + TEXT_PAUSE_MILLIS;
         long moved = Math.max(0, time % (way + TEXT_PAUSE_MILLIS) - TEXT_PAUSE_MILLIS);
         int offset = (int) (moved / TEXT_MILLIS_PER_PIXEL);
-        graphics.enableScissor(x, y - 1, x + maxWidth, y + font().lineHeight);
-        graphics.drawString(font(), text, x - (back ? hidden - offset : offset), y, color, false);
-        graphics.disableScissor();
+        canvas.enableScissor(x, y - 1, x + maxWidth, y + font().lineHeight);
+        canvas.text(text, x - (back ? hidden - offset : offset), y, color);
+        canvas.disableScissor();
     }
 
     /** Draws the song and, if there is space left, the artist after it. */
-    public static void trackText(GuiGraphics graphics, Track track, int x, int y, int maxWidth, int color) {
-        trackText(graphics, track.song(), track.artist(), x, y, maxWidth, color, textMuted());
+    public static void trackText(Canvas canvas, Track track, int x, int y, int maxWidth, int color) {
+        trackText(canvas, track.song(), track.artist(), x, y, maxWidth, color, textMuted());
     }
 
-    public static void trackText(GuiGraphics graphics, String song, String artist, int x, int y, int maxWidth, int color, int artistColor) {
+    public static void trackText(Canvas canvas, String song, String artist, int x, int y, int maxWidth, int color, int artistColor) {
         String shownSong = fit(song, maxWidth);
-        graphics.drawString(font(), shownSong, x, y, color, false);
+        canvas.text(shownSong, x, y, color);
         int artistX = x + font().width(shownSong) + 2 * GAP;
         int space = x + maxWidth - artistX;
-        if (!artist.isEmpty() && space >= MIN_ARTIST_WIDTH) text(graphics, artist, artistX, y, space, artistColor);
+        if (!artist.isEmpty() && space >= MIN_ARTIST_WIDTH) text(canvas, artist, artistX, y, space, artistColor);
     }
 
-    public static void centeredText(GuiGraphics graphics, String text, int centerX, int y, int maxWidth, int color) {
+    public static void centeredText(Canvas canvas, String text, int centerX, int y, int maxWidth, int color) {
         String fitting = fit(text, maxWidth);
-        graphics.drawString(font(), fitting, centerX - font().width(fitting) / 2, y, color, false);
+        canvas.text(fitting, centerX - font().width(fitting) / 2, y, color);
     }
 
-    public static void text(GuiGraphics graphics, Component text, int x, int y, int maxWidth, int color) {
-        text(graphics, text.getString(), x, y, maxWidth, color);
+    public static void text(Canvas canvas, Component text, int x, int y, int maxWidth, int color) {
+        text(canvas, text.getString(), x, y, maxWidth, color);
     }
 
     public static String fit(String text, int maxWidth) {

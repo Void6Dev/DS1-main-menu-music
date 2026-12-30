@@ -1,8 +1,7 @@
 package com.void2.simplemusicplayer.client;
 
 import com.void2.simplemusicplayer.config.Situation;
-import com.void2.simplemusicplayer.mixin.BossHealthOverlayAccessor;
-import com.void2.simplemusicplayer.mixin.LevelRendererAccessor;
+import com.void2.simplemusicplayer.platform.WorldView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -14,7 +13,6 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.Tags;
 
 /** Looks at the world on behalf of the music. */
 final class WorldWatcher {
@@ -39,30 +37,30 @@ final class WorldWatcher {
         BlockPos position = minecraft.player.blockPosition();
         return switch (situation) {
             case MENU -> false;
-            case BOSS -> !((BossHealthOverlayAccessor) minecraft.gui.getBossOverlay()).simplemusicplayer$bossBars().isEmpty();
+            case BOSS -> WorldView.isBossFight(minecraft);
             case NETHER -> level.dimension() == Level.NETHER;
             case END -> level.dimension() == Level.END;
             case CAVE -> level.dimensionType().hasSkyLight() && position.getY() < level.getSeaLevel()
                     && level.getBrightness(LightLayer.SKY, position.above()) == 0;
             case NIGHT -> isNight(level);
             case WORLD -> true;
-            default -> fits(situation, level.getBiome(position), position);
+            case SNOW -> WorldView.isSnowy(level, level.getBiome(position), position);
+            default -> fits(situation, level.getBiome(position));
         };
     }
 
     private static boolean isNight(ClientLevel level) {
-        long time = Math.floorMod(level.getDayTime(), DAY_TICKS);
-        return level.dimensionType().hasSkyLight() && !level.dimensionType().hasFixedTime() && time >= NIGHT_START && time < NIGHT_END;
+        long time = Math.floorMod(WorldView.time(level), DAY_TICKS);
+        return WorldView.hasDays(level) && time >= NIGHT_START && time < NIGHT_END;
     }
 
-    /** The biomes themselves are checked as well as the tags: a server without NeoForge does not send all the tags. */
-    private static boolean fits(Situation situation, Holder<Biome> biome, BlockPos position) {
+    /** The biomes themselves are checked as well as the tags: a server without a mod loader does not send all the tags. */
+    private static boolean fits(Situation situation, Holder<Biome> biome) {
         return switch (situation) {
             case OCEAN -> biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_BEACH);
-            case SNOW -> biome.value().coldEnoughToSnow(position);
-            case DESERT -> biome.is(Biomes.DESERT) || biome.is(Tags.Biomes.IS_DESERT) || biome.is(BiomeTags.IS_BADLANDS);
+            case DESERT -> biome.is(Biomes.DESERT) || WorldView.isDesert(biome) || biome.is(BiomeTags.IS_BADLANDS);
             case JUNGLE -> biome.is(BiomeTags.IS_JUNGLE);
-            case SWAMP -> biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP) || biome.is(Tags.Biomes.IS_SWAMP);
+            case SWAMP -> biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP) || WorldView.isSwamp(biome);
             case MOUNTAIN -> biome.is(BiomeTags.IS_MOUNTAIN) || biome.is(BiomeTags.IS_HILL);
             case FOREST -> biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_TAIGA);
             default -> false;
@@ -80,8 +78,8 @@ final class WorldWatcher {
     }
 
     private double distanceToRecord() {
-        Vec3 ear = minecraft.gameRenderer.getMainCamera().getPosition();
-        return ((LevelRendererAccessor) minecraft.levelRenderer).simplemusicplayer$records().values().stream()
+        Vec3 ear = WorldView.ear(minecraft);
+        return WorldView.records(minecraft).stream()
                 .filter(minecraft.getSoundManager()::isActive)
                 .mapToDouble(record -> ear.distanceTo(new Vec3(record.getX(), record.getY(), record.getZ())))
                 .min().orElse(Double.POSITIVE_INFINITY);

@@ -1,5 +1,7 @@
 package com.void2.simplemusicplayer.audio;
 
+import com.void2.simplemusicplayer.Java17;
+
 import javazoom.jl.decoder.Bitstream;
 import javazoom.jl.decoder.BitstreamException;
 import javazoom.jl.decoder.Decoder;
@@ -115,7 +117,7 @@ final class Mp3Decoder implements AudioDecoder {
 
     @Override
     public void seek(long frame) throws IOException {
-        long target = Math.clamp(frame, 0, totalFrames());
+        long target = Java17.clampLong(frame, 0, totalFrames());
         long mp3Frame = target / samplesPerMp3Frame;
         long firstDecoded = Math.max(0, mp3Frame - PREROLL_FRAMES);
 

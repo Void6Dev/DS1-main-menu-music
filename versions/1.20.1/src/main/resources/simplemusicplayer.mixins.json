@@ -2,11 +2,14 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.void2.simplemusicplayer.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "simplemusicplayer.refmap.json",
   "client": [
     "BossHealthOverlayAccessor",
+    "FolderDataMixin",
     "LevelRendererAccessor",
-    "MinecraftMixin"
+    "MusicManagerMixin",
+    "TitleScreenAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

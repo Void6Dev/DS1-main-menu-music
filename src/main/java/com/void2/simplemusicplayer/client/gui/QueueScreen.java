@@ -2,7 +2,7 @@ package com.void2.simplemusicplayer.client.gui;
 
 import com.void2.simplemusicplayer.client.MusicClient;
 import com.void2.simplemusicplayer.client.gui.widget.QueueList;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -29,7 +29,7 @@ public final class QueueScreen extends ThemedScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
-        for (int i = 0; i < hint.size(); i++) graphics.drawString(font, hint.get(i), left, hintY + i * HINT_LINE, Theme.textMuted(), false);
+    protected void renderContent(Canvas canvas, int mouseX, int mouseY) {
+        for (int i = 0; i < hint.size(); i++) canvas.text(hint.get(i), left, hintY + i * HINT_LINE, Theme.textMuted());
     }
 }

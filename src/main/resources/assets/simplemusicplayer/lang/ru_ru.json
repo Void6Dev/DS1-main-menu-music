@@ -228,6 +228,7 @@
   "gui.simplemusicplayer.help.scope.world": "мир",
   "gui.simplemusicplayer.help.scope.anywhere": "везде",
   "key.categories.simplemusicplayer": "Музыкальный плеер",
+  "key.category.simplemusicplayer.player": "Музыкальный плеер",
   "key.simplemusicplayer.play_pause": "Играть / пауза",
   "key.simplemusicplayer.next_track": "Следующий трек",
   "key.simplemusicplayer.previous_track": "Предыдущий трек",

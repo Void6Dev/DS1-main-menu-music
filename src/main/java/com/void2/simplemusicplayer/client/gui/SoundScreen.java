@@ -7,9 +7,9 @@ import com.void2.simplemusicplayer.client.gui.widget.GainSlider;
 import com.void2.simplemusicplayer.client.gui.widget.ThemedButton;
 import com.void2.simplemusicplayer.client.gui.widget.ThemedSlider;
 import com.void2.simplemusicplayer.client.gui.widget.ThemedToggle;
+import com.void2.simplemusicplayer.platform.Canvas;
 import com.void2.simplemusicplayer.player.MusicPlayer;
 import com.void2.simplemusicplayer.player.PlayerSettings;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -95,7 +95,7 @@ public final class SoundScreen extends ThemedScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
-        Theme.text(graphics, Theme.translate("speed"), left, Theme.centerText(speedY, Theme.CONTROL_HEIGHT), speedLabelWidth, Theme.text());
+    protected void renderContent(Canvas canvas, int mouseX, int mouseY) {
+        Theme.text(canvas, Theme.translate("speed"), left, Theme.centerText(speedY, Theme.CONTROL_HEIGHT), speedLabelWidth, Theme.text());
     }
 }

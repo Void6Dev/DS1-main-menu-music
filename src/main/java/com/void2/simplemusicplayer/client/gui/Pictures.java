@@ -1,12 +1,9 @@
 package com.void2.simplemusicplayer.client.gui;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.void2.simplemusicplayer.SimpleMusicPlayer;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Texture;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,7 +29,7 @@ public final class Pictures {
     private static final long MAX_FILE_BYTES = 16L << 20;
 
     private static final class Picture {
-        ResourceLocation texture;
+        Texture texture;
         int color;
     }
 
@@ -69,12 +66,12 @@ public final class Pictures {
      *
      * @return false if the picture is not loaded yet or cannot be loaded; nothing is drawn then
      */
-    public boolean draw(GuiGraphics graphics, Path file, int x, int y, int size) {
+    public boolean draw(Canvas canvas, Path file, int x, int y, int size) {
         Picture picture = find(file);
         if (picture == null) return false;
-        graphics.blit(picture.texture, x + 1, y, 0, 1, 0, size - 2, 1, size, size);
-        graphics.blit(picture.texture, x, y + 1, 0, 0, 1, size, size - 2, size, size);
-        graphics.blit(picture.texture, x + 1, y + size - 1, 0, 1, size - 1, size - 2, 1, size, size);
+        canvas.partOf(picture.texture, x, y, size, 1, 0, size - 2, 1);
+        canvas.partOf(picture.texture, x, y, size, 0, 1, size, size - 2);
+        canvas.partOf(picture.texture, x, y, size, 1, size - 1, size - 2, 1);
         return true;
     }
 
@@ -103,17 +100,16 @@ public final class Pictures {
                 return;
             }
             picture.color = loaded.color;
-            picture.texture = SimpleMusicPlayer.id("picture/" + nextId++);
-            minecraft.getTextureManager().register(picture.texture, new DynamicTexture(loaded.image));
+            picture.texture = Texture.upload("picture/" + nextId++, loaded.image);
         }, minecraft);
     }
 
     private void dropOldest() {
         if (pictures.size() <= CAPACITY) return;
         var oldest = pictures.entrySet().iterator();
-        ResourceLocation texture = oldest.next().getValue().texture;
+        Texture texture = oldest.next().getValue().texture;
         oldest.remove();
-        if (texture != null) minecraft.getTextureManager().release(texture);
+        if (texture != null) texture.release();
     }
 
     private Loaded read(Path file, int wantedSize) {
@@ -141,10 +137,10 @@ public final class Pictures {
         long total = 0;
         for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) {
-                int pixel = image.getPixelRGBA(x, y);
-                int r = FastColor.ABGR32.red(pixel);
-                int g = FastColor.ABGR32.green(pixel);
-                int b = FastColor.ABGR32.blue(pixel);
+                int pixel = Texture.pixel(image, x, y);
+                int r = pixel >> 16 & 0xFF;
+                int g = pixel >> 8 & 0xFF;
+                int b = pixel & 0xFF;
                 int weight = 1 + Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
                 red += (long) r * weight;
                 green += (long) g * weight;
@@ -152,6 +148,6 @@ public final class Pictures {
                 total += weight;
             }
         }
-        return FastColor.ARGB32.color((int) (red / total), (int) (green / total), (int) (blue / total));
+        return 0xFF000000 | (int) (red / total) << 16 | (int) (green / total) << 8 | (int) (blue / total);
     }
 }

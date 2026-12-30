@@ -1,0 +1,33 @@
+# Placeholders are filled from gradle.properties. Format: https://docs.neoforged.net/docs/gettingstarted/modfiles
+modLoader="javafml"
+loaderVersion="[1,)"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+logoFile="icon.png"
+# What replaces it since Minecraft 26.2
+iconFile="icon.png"
+description='''
+Music player for the main menu and the game: plays your own .ogg, .mp3 and .wav files and tracks downloaded by link.
+'''
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${loader_version},)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="CLIENT"

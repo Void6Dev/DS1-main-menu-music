@@ -8,8 +8,8 @@ import com.void2.simplemusicplayer.client.gui.Icon;
 import com.void2.simplemusicplayer.client.gui.Theme;
 import com.void2.simplemusicplayer.client.gui.widget.NowPlaying;
 import com.void2.simplemusicplayer.config.MusicConfig;
+import com.void2.simplemusicplayer.platform.Canvas;
 import com.void2.simplemusicplayer.player.MusicPlayer;
-import net.minecraft.client.gui.GuiGraphics;
 
 /** Shown while its key is held: what plays now and, beside each control, the key it belongs to. */
 final class QuickHud {
@@ -23,17 +23,17 @@ final class QuickHud {
 
     private QuickHud() {}
 
-    static void render(GuiGraphics graphics, MusicClient client) {
+    static void render(Canvas canvas, MusicClient client) {
         MusicPlayer player = client.player();
-        int x = MusicConfig.TOAST_POSITION.get().x(graphics.guiWidth(), WIDTH, Theme.GAP);
-        int y = MusicConfig.TOAST_POSITION.get().y(graphics.guiHeight(), HEIGHT, Theme.GAP);
+        int x = MusicConfig.TOAST_POSITION.get().x(canvas.width(), WIDTH, Theme.GAP);
+        int y = MusicConfig.TOAST_POSITION.get().y(canvas.height(), HEIGHT, Theme.GAP);
         int left = x + PADDING;
         int right = x + WIDTH - PADDING;
-        Theme.panel(graphics, x, y, WIDTH, HEIGHT);
-        NowPlaying.drawGlow(graphics, client, player.current().orElse(null), x + 1, y + 2, WIDTH - 2, HEIGHT - 4);
+        Theme.panel(canvas, x, y, WIDTH, HEIGHT);
+        NowPlaying.drawGlow(canvas, client, player.current().orElse(null), x + 1, y + 2, WIDTH - 2, HEIGHT - 4);
 
         int rowY = y + PADDING;
-        NowPlaying.render(graphics, client, left, rowY, right - left, COVER_SIZE);
+        NowPlaying.render(canvas, client, left, rowY, right - left, COVER_SIZE);
 
         rowY += COVER_SIZE + Theme.GAP;
         PlaybackSnapshot progress = player.progress();
@@ -41,30 +41,30 @@ final class QuickHud {
         String total = Theme.formatTime(progress.durationSeconds());
         int textY = Theme.centerText(rowY, LINE_HEIGHT);
         int totalX = right - Theme.font().width(total);
-        Theme.text(graphics, played, left, textY, WIDTH, Theme.textMuted());
-        Theme.text(graphics, total, totalX, textY, WIDTH, Theme.textMuted());
-        renderBar(graphics, left + Theme.font().width(played) + Theme.PADDING, totalX - Theme.PADDING, rowY, progress.currentFraction());
+        Theme.text(canvas, played, left, textY, WIDTH, Theme.textMuted());
+        Theme.text(canvas, total, totalX, textY, WIDTH, Theme.textMuted());
+        renderBar(canvas, left + Theme.font().width(played) + Theme.PADDING, totalX - Theme.PADDING, rowY, progress.currentFraction());
 
         rowY += LINE_HEIGHT + Theme.GAP;
-        renderKeys(graphics, player, left, right, rowY);
+        renderKeys(canvas, player, left, right, rowY);
 
         rowY += LINE_HEIGHT + Theme.GAP;
-        int barLeft = left + Theme.key(graphics, Keybind.VOLUME_DOWN.keyName(), left, rowY) + Theme.PADDING;
+        int barLeft = left + Theme.key(canvas, Keybind.VOLUME_DOWN.keyName(), left, rowY) + Theme.PADDING;
         String louder = Keybind.VOLUME_UP.keyName();
         int louderX = right - Theme.keyWidth(louder);
-        Theme.key(graphics, louder, louderX, rowY);
+        Theme.key(canvas, louder, louderX, rowY);
         String volume = Math.round(player.settings().effectiveVolume() * 100) + "%";
         int volumeX = louderX - Theme.PADDING - Theme.font().width(volume);
-        Theme.text(graphics, volume, volumeX, Theme.centerText(rowY, LINE_HEIGHT), WIDTH, Theme.textMuted());
-        renderBar(graphics, barLeft, volumeX - Theme.PADDING, rowY, player.settings().effectiveVolume());
+        Theme.text(canvas, volume, volumeX, Theme.centerText(rowY, LINE_HEIGHT), WIDTH, Theme.textMuted());
+        renderBar(canvas, barLeft, volumeX - Theme.PADDING, rowY, player.settings().effectiveVolume());
     }
 
-    private static void renderBar(GuiGraphics graphics, int left, int right, int y, double fraction) {
-        Theme.progressBar(graphics, left, y + (LINE_HEIGHT - BAR_HEIGHT) / 2, right - left, BAR_HEIGHT, fraction);
+    private static void renderBar(Canvas canvas, int left, int right, int y, double fraction) {
+        Theme.progressBar(canvas, left, y + (LINE_HEIGHT - BAR_HEIGHT) / 2, right - left, BAR_HEIGHT, fraction);
     }
 
     /** Spreads the buttons of the player over the row, each with its key before it. */
-    private static void renderKeys(GuiGraphics graphics, MusicPlayer player, int left, int right, int y) {
+    private static void renderKeys(Canvas canvas, MusicPlayer player, int left, int right, int y) {
         Keybind[] keys = {Keybind.PREVIOUS_TRACK, Keybind.PLAY_PAUSE, Keybind.NEXT_TRACK, Keybind.MUTE};
         Icon[] icons = {Icon.PREVIOUS, player.state() == State.PLAYING ? Icon.PAUSE : Icon.PLAY, Icon.NEXT,
                 player.settings().muted() ? Icon.VOLUME_OFF : Icon.VOLUME};
@@ -77,8 +77,8 @@ final class QuickHud {
         }
         int x = left;
         for (int i = 0; i < keys.length; i++) {
-            int iconX = x + Theme.key(graphics, names[i], x, y) + Theme.GAP;
-            Theme.icon(graphics, icons[i], iconX, y, Theme.text());
+            int iconX = x + Theme.key(canvas, names[i], x, y) + Theme.GAP;
+            Theme.icon(canvas, icons[i], iconX, y, Theme.text());
             x = iconX + Icon.SIZE + Math.max(1, space / (keys.length - 1));
         }
     }

@@ -1,7 +1,6 @@
 package com.void2.simplemusicplayer.client.gui;
 
-import com.void2.simplemusicplayer.SimpleMusicPlayer;
-import net.minecraft.resources.ResourceLocation;
+import com.void2.simplemusicplayer.platform.Texture;
 
 import java.util.Locale;
 
@@ -12,5 +11,5 @@ public enum Icon {
 
     public static final int SIZE = 12;
 
-    final ResourceLocation sprite = SimpleMusicPlayer.id("icon/" + name().toLowerCase(Locale.ROOT));
+    final Texture sprite = Texture.sprite("icon/" + name().toLowerCase(Locale.ROOT));
 }

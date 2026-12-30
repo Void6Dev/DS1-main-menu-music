@@ -1,0 +1,149 @@
+// Everything the builds of all versions of Minecraft have in common. Applied after the plugin of the mod loader.
+apply plugin: 'maven-publish'
+apply plugin: 'idea'
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = "${mod_id}-mc${minecraft_version}"
+}
+
+java.toolchain {
+    languageVersion = JavaLanguageVersion.of(java_version as int)
+    // Gradle downloads it if needed. Without a vendor it may take the Java of the system, which on some Linux
+    // distributions cannot compile.
+    vendor = JvmVendorSpec.ADOPTIUM
+}
+
+repositories {
+    mavenCentral()
+}
+
+// A version consists of the code all have in common, of what it shares with some of them, and of its own folder.
+var shared = (project.findProperty('shared') ?: '').tokenize(',').collect { rootProject.file("versions/shared/${it}") }
+
+sourceSets {
+    main {
+        java.srcDir rootProject.file('src/main/java')
+        resources.srcDir rootProject.file('src/main/resources')
+        java.srcDirs shared.collect { new File(it, 'java') }
+        resources.srcDirs shared.collect { new File(it, 'resources') }
+    }
+    test {
+        java.srcDir rootProject.file('src/test/java')
+        resources.srcDir rootProject.file('src/test/resources')
+    }
+}
+
+// Fills the ${...} placeholders of the templates with values from the gradle.properties of the version and of the mod.
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            loader_version         : loader_version,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates', shared.collect { new File(it, 'templates') }
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+// The configurations for the dependencies only exist once the version is set.
+var loader = extensions.findByName('neoForge') ?: extensions.getByName('legacyForge')
+loader.version = loader_version
+if (project.hasProperty('parchment_version')) {
+    loader.parchment {
+        mappingsVersion = parchment_version
+        minecraftVersion = minecraft_version
+    }
+}
+// The tool that prepares the code of Minecraft compiles as well, but looks for a Java of its own.
+tasks.named('createMinecraftArtifacts').configure {
+    javaExecutable = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }.map { it.executablePath.asFile.absolutePath }
+}
+loader.ideSyncTask generateModMetadata
+
+loader.runs {
+    client {
+        client()
+    }
+
+    // The mod does nothing on a server; this run is for checking that it does no harm there either.
+    server {
+        server()
+        programArgument '--nogui'
+    }
+
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        logLevel = org.slf4j.event.Level.INFO
+        // Relative to the folder of the version, which has its own one by default.
+        gameDirectory = file(project.findProperty('run_folder') ?: 'run')
+    }
+}
+
+loader.mods {
+    "${mod_id}" {
+        sourceSet(sourceSets.main)
+    }
+}
+
+// Gives tests the libraries of the game: LWJGL, Gson, SLF4J.
+loader.addModdingDependenciesTo(sourceSets.test)
+
+dependencies {
+    // Bundled into the mod jar. The published pom wrongly declares JUnit as a dependency, hence no transitives.
+    implementation("javazoom:jlayer:${jlayer_version}") { transitive = false }
+    jarJar("javazoom:jlayer:${jlayer_version}") { transitive = false }
+    // Since 1.21.9 the game started by Gradle finds it without this.
+    if (project.hasProperty('additional_classpath')) {
+        additionalRuntimeClasspath("javazoom:jlayer:${jlayer_version}") { transitive = false }
+    }
+
+    testImplementation platform("org.junit:junit-bom:${junit_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    // Some tests read the sources.
+    workingDir = rootProject.projectDir
+    // OpenAL without a sound card: works on build servers and keeps developer machines silent.
+    environment 'ALSOFT_DRIVERS', 'null'
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            artifactId = "${mod_id}-mc${minecraft_version}"
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url = rootProject.file('repo').toURI()
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

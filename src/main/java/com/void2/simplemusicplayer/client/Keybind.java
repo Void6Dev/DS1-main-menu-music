@@ -1,24 +1,18 @@
 package com.void2.simplemusicplayer.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.void2.simplemusicplayer.SimpleMusicPlayer;
 import com.void2.simplemusicplayer.client.gui.PausePanel;
 import com.void2.simplemusicplayer.client.gui.ThemedScreen;
+import com.void2.simplemusicplayer.platform.GameEvents;
+import com.void2.simplemusicplayer.platform.Hotkey;
+import com.void2.simplemusicplayer.platform.Platform;
 import com.void2.simplemusicplayer.player.MusicPlayer;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.settings.IKeyConflictContext;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.client.settings.KeyModifier;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -43,7 +37,7 @@ public enum Keybind {
     STOP(Scope.ANYWHERE, InputConstants.UNKNOWN.getValue(), client -> client.player().stop());
 
     /** Where a hotkey works. */
-    public enum Scope implements IKeyConflictContext {
+    public enum Scope implements HotkeyPlace {
         /** Screens of the mod and the panel in the pause menu. */
         PLAYER(true, false, false),
         /** While the quick controls are shown. */
@@ -65,31 +59,34 @@ public enum Keybind {
 
         @Override
         public boolean isActive() {
-            Screen screen = Minecraft.getInstance().screen;
+            Screen screen = Platform.screen();
             return screen != null ? player && acceptsHotkeys(screen) : world || hud && isHudOpen();
         }
 
         @Override
-        public boolean conflicts(IKeyConflictContext other) {
-            return other instanceof Scope scope
-                    ? player && scope.player || hud && scope.hud || world && scope.world
-                    : world && other.conflicts(KeyConflictContext.IN_GAME);
+        public boolean overlaps(HotkeyPlace other) {
+            return other instanceof Scope scope && (player && scope.player || hud && scope.hud || world && scope.world);
+        }
+
+        @Override
+        public boolean isInWorld() {
+            return world;
         }
     }
 
     /** True while the user walks through the widgets with the keyboard; then the keys belong to the focused one. */
     private static boolean navigating;
 
-    private static final String CATEGORY = "key.categories." + SimpleMusicPlayer.MODID;
+    /** While the quick controls are open, Space must not make the player jump as well. */
+    private static final List<Hotkey> HUD_KEYS = Arrays.stream(values()).filter(keybind -> keybind.scope.hud).map(keybind -> keybind.hotkey).toList();
 
     private final Scope scope;
-    private final KeyMapping mapping;
+    private final Hotkey hotkey;
     private final Consumer<MusicClient> action;
 
     Keybind(Scope scope, int key, Consumer<MusicClient> action) {
         this.scope = scope;
-        this.mapping = new KeyMapping("key." + SimpleMusicPlayer.MODID + "." + name().toLowerCase(Locale.ROOT),
-                scope, InputConstants.Type.KEYSYM, key, Keybind.CATEGORY);
+        this.hotkey = new Hotkey(name().toLowerCase(Locale.ROOT), scope, key);
         this.action = action;
     }
 
@@ -97,60 +94,49 @@ public enum Keybind {
         return scope;
     }
 
+    public static List<Hotkey> hotkeys() {
+        return Arrays.stream(values()).map(keybind -> keybind.hotkey).toList();
+    }
+
     public Component description() {
-        return Component.translatable(mapping.getName());
+        return hotkey.description();
     }
 
     /** What to press, short enough for a hint. */
     public String keyName() {
-        if (mapping.getKeyModifier() == KeyModifier.NONE && mapping.getKey().getType() == InputConstants.Type.KEYSYM) {
-            switch (mapping.getKey().getValue()) {
-                case InputConstants.KEY_LEFT: return "←";
-                case InputConstants.KEY_RIGHT: return "→";
-                case InputConstants.KEY_UP: return "↑";
-                case InputConstants.KEY_DOWN: return "↓";
-                default: break;
-            }
-        }
-        return mapping.getTranslatedKeyMessage().getString();
+        return switch (hotkey.keyWithoutModifier()) {
+            case InputConstants.KEY_LEFT -> "←";
+            case InputConstants.KEY_RIGHT -> "→";
+            case InputConstants.KEY_UP -> "↑";
+            case InputConstants.KEY_DOWN -> "↓";
+            default -> hotkey.keyName();
+        };
     }
 
     public static boolean isHudOpen() {
-        return QUICK_HUD.mapping.isDown() && Minecraft.getInstance().screen == null;
+        return QUICK_HUD.hotkey.isDown() && Platform.screen() == null;
     }
 
-    public static void registerAll(RegisterKeyMappingsEvent event) {
-        for (Keybind keybind : values()) event.register(keybind.mapping);
-    }
-
-    static void listen(IEventBus gameBus, MusicClient client) {
+    static void listen(MusicClient client) {
         // Runs before the game itself looks at the keys that were pressed.
-        gameBus.addListener(ClientTickEvent.Pre.class, event -> {
+        GameEvents.onTickStart(() -> {
             for (Keybind keybind : values()) {
-                while (keybind.mapping.consumeClick()) {
+                while (keybind.hotkey.consumeClick()) {
                     if (client.isEnabled()) keybind.action.accept(client);
                 }
             }
-            if (client.isEnabled() && isHudOpen()) silenceVanillaKeys();
+            if (client.isEnabled() && isHudOpen()) Hotkey.silenceOthers(HUD_KEYS);
         });
         // The game does not count key presses while a screen is open.
-        gameBus.addListener(ScreenEvent.KeyPressed.Pre.class, event -> {
-            if (event.getKeyCode() == InputConstants.KEY_TAB) navigating = true;
-            if (client.isEnabled() && press(event.getKeyCode(), event.getScanCode(), client)) event.setCanceled(true);
+        GameEvents.onScreenKey((keyCode, scanCode) -> {
+            if (keyCode == InputConstants.KEY_TAB) navigating = true;
+            return client.isEnabled() && press(keyCode, scanCode, client);
         });
-        gameBus.addListener(ScreenEvent.MouseButtonPressed.Pre.class, event -> navigating = false);
-        gameBus.addListener(ScreenEvent.Opening.class, event -> navigating = false);
-    }
-
-    /** While the quick controls are open, Space must not make the player jump as well. */
-    private static void silenceVanillaKeys() {
-        for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
-            boolean used = Arrays.stream(values()).anyMatch(keybind ->
-                    keybind.scope.hud && !keybind.mapping.isUnbound() && keybind.mapping.getKey().equals(other.getKey()));
-            if (!used || Arrays.stream(values()).anyMatch(keybind -> keybind.mapping == other)) continue;
-            while (other.consumeClick()) { }
-            other.setDown(false);
-        }
+        GameEvents.onScreenClick((mouseX, mouseY) -> {
+            navigating = false;
+            return false;
+        });
+        GameEvents.onScreenOpening(() -> navigating = false);
     }
 
     private static boolean acceptsHotkeys(Screen screen) {
@@ -159,11 +145,10 @@ public enum Keybind {
     }
 
     private static boolean press(int keyCode, int scanCode, MusicClient client) {
-        InputConstants.Key key = InputConstants.getKey(keyCode, scanCode);
         // A binding without a modifier also matches while one is held, so "Alt+M" has to win over "M".
         Optional<Keybind> pressed = Arrays.stream(values())
-                .filter(keybind -> keybind.mapping.isActiveAndMatches(key))
-                .min(Comparator.comparing(keybind -> keybind.mapping.getKeyModifier() == KeyModifier.NONE));
+                .filter(keybind -> keybind.hotkey.isPressedBy(keyCode, scanCode))
+                .min(Comparator.comparing(keybind -> !keybind.hotkey.hasModifier()));
         pressed.ifPresent(keybind -> keybind.action.accept(client));
         return pressed.isPresent();
     }

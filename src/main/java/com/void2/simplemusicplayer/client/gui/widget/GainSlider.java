@@ -2,7 +2,7 @@ package com.void2.simplemusicplayer.client.gui.widget;
 
 import com.void2.simplemusicplayer.audio.EqualizerSettings;
 import com.void2.simplemusicplayer.client.gui.Theme;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.BooleanSupplier;
@@ -48,23 +48,23 @@ public final class GainSlider extends Slider {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void draw(Canvas canvas, int mouseX, int mouseY) {
         int center = getX() + width / 2;
         int range = trackHeight() - HANDLE_HEIGHT;
         int handleY = trackTop() + (int) Math.round((1 - shownValue()) * range);
         int zeroY = trackTop() + trackHeight() / 2;
         int color = enabled.getAsBoolean() ? Theme.accent() : Theme.textDisabled();
 
-        graphics.fill(center - HANDLE_WIDTH / 2, zeroY, center + HANDLE_WIDTH / 2, zeroY + 1, Theme.groove());
-        graphics.fill(center - TRACK_WIDTH / 2, trackTop(), center + TRACK_WIDTH / 2, trackTop() + trackHeight(), Theme.groove());
+        canvas.fill(center - HANDLE_WIDTH / 2, zeroY, center + HANDLE_WIDTH / 2, zeroY + 1, Theme.groove());
+        canvas.fill(center - TRACK_WIDTH / 2, trackTop(), center + TRACK_WIDTH / 2, trackTop() + trackHeight(), Theme.groove());
         int handleCenter = handleY + HANDLE_HEIGHT / 2;
-        graphics.fill(center - TRACK_WIDTH / 2, Math.min(handleCenter, zeroY), center + TRACK_WIDTH / 2, Math.max(handleCenter, zeroY), color);
-        Theme.round(graphics, center - HANDLE_WIDTH / 2, handleY, HANDLE_WIDTH, HANDLE_HEIGHT,
+        canvas.fill(center - TRACK_WIDTH / 2, Math.min(handleCenter, zeroY), center + TRACK_WIDTH / 2, Math.max(handleCenter, zeroY), color);
+        Theme.round(canvas, center - HANDLE_WIDTH / 2, handleY, HANDLE_WIDTH, HANDLE_HEIGHT,
                 isHot() ? Theme.accent() : enabled.getAsBoolean() ? Theme.text() : Theme.textMuted());
 
         double shownGain = gain.getAsDouble();
         String gainText = shownGain == Math.rint(shownGain) ? "%+.0f".formatted(shownGain) : "%+.1f".formatted(shownGain);
-        Theme.centeredText(graphics, shownGain == 0 ? "0" : gainText, center, getY(), width, isHot() ? Theme.accent() : Theme.textMuted());
-        Theme.centeredText(graphics, getMessage().getString(), center, getBottom() - Theme.TEXT_HEIGHT, width, Theme.textMuted());
+        Theme.centeredText(canvas, shownGain == 0 ? "0" : gainText, center, getY(), width, isHot() ? Theme.accent() : Theme.textMuted());
+        Theme.centeredText(canvas, getMessage().getString(), center, getBottom() - Theme.TEXT_HEIGHT, width, Theme.textMuted());
     }
 }

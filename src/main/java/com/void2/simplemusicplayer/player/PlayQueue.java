@@ -76,10 +76,10 @@ public final class PlayQueue {
     /** The track that {@link #advance} would give, empty if it is not decided yet or would be the same one. */
     public Optional<Track> upcoming() {
         if (repeat == RepeatMode.ONE) return Optional.empty();
-        if (!extras.isEmpty()) return Optional.of(extras.getFirst());
+        if (!extras.isEmpty()) return Optional.of(extras.get(0));
         if (position + 1 < order.size()) return Optional.of(order.get(position + 1));
         boolean another = order.size() > 1 || currentExtra != null && !order.isEmpty();
-        return repeat == RepeatMode.ALL && !shuffle && another ? Optional.of(order.getFirst()) : Optional.empty();
+        return repeat == RepeatMode.ALL && !shuffle && another ? Optional.of(order.get(0)) : Optional.empty();
     }
 
     // ---- contents ----
@@ -122,13 +122,13 @@ public final class PlayQueue {
 
     /** Puts a track in line right after the current one. */
     public void addNext(Track track) {
-        extras.addFirst(track);
+        extras.add(0, track);
         lineup = null;
     }
 
     /** Puts a track in line after the ones that are there already. */
     public void addLast(Track track) {
-        extras.addLast(track);
+        extras.add(track);
         lineup = null;
     }
 
@@ -221,14 +221,14 @@ public final class PlayQueue {
 
     private Optional<Track> step(boolean wrap) {
         if (!extras.isEmpty()) {
-            currentExtra = extras.removeFirst();
+            currentExtra = extras.remove(0);
             lineup = null;
             return current();
         }
         if (position + 1 < order.size()) {
             position++;
         } else if (wrap && !order.isEmpty()) {
-            if (shuffle) reshuffleAfter(order.getLast());
+            if (shuffle) reshuffleAfter(order.get(order.size() - 1));
             position = 0;
         } else {
             return Optional.empty();
@@ -259,7 +259,7 @@ public final class PlayQueue {
 
     private void reshuffleAfter(Track lastPlayed) {
         shuffleOrder();
-        if (order.size() > 1 && order.getFirst().equals(lastPlayed)) Collections.swap(order, 0, order.size() - 1);
+        if (order.size() > 1 && order.get(0).equals(lastPlayed)) Collections.swap(order, 0, order.size() - 1);
     }
 
     private void shuffleOrder() {

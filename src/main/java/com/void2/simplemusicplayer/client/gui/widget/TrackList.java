@@ -1,12 +1,13 @@
 package com.void2.simplemusicplayer.client.gui.widget;
 
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.audio.PlaybackSnapshot.State;
 import com.void2.simplemusicplayer.client.MusicClient;
 import com.void2.simplemusicplayer.client.gui.Icon;
 import com.void2.simplemusicplayer.client.gui.Theme;
 import com.void2.simplemusicplayer.library.Track;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -85,21 +86,21 @@ public final class TrackList extends ScrollList<Track> {
     }
 
     @Override
-    protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
-        super.onDrag(mouseX, mouseY, dragX, dragY);
+    protected void drag(double mouseX, double mouseY) {
+        super.drag(mouseX, mouseY);
         this.mouseY = mouseY;
         if (pressed != null && Math.abs(mouseY - pressedY) >= DRAG_THRESHOLD) moving = true;
         if (moving) updateTarget();
     }
 
     private void updateTarget() {
-        toIndex = (int) Math.clamp(Math.round((mouseY - grabOffset - rowY(0)) / rowHeight), 0, rows().size() - 1);
+        toIndex = (int) Java17.clamp(Math.round((mouseY - grabOffset - rowY(0)) / rowHeight), 0, rows().size() - 1);
     }
 
     /** Scrolls while a row is held at the edge, even if the mouse does not move. */
     @Override
     protected void update() {
-        long now = Util.getMillis();
+        long now = Platform.millis();
         long elapsed = now - lastUpdate;
         lastUpdate = now;
         if (!moving) return;
@@ -121,8 +122,8 @@ public final class TrackList extends ScrollList<Track> {
     }
 
     @Override
-    public void onRelease(double mouseX, double mouseY) {
-        super.onRelease(mouseX, mouseY);
+    protected void release() {
+        super.release();
         Track track = pressed;
         if (track == null) return;
         if (!cancelMove()) {
@@ -136,29 +137,29 @@ public final class TrackList extends ScrollList<Track> {
     // ---- drawing ----
 
     @Override
-    protected void renderRow(GuiGraphics graphics, Track track, int index, int y, boolean hovered, int mouseX, int mouseY) {
+    protected void renderRow(Canvas canvas, Track track, int index, int y, boolean hovered, int mouseX, int mouseY) {
         if (!moving) {
-            renderTrack(graphics, track, y, hovered, mouseX);
+            renderTrack(canvas, track, y, hovered, mouseX);
         } else if (track != pressed) {
             boolean movesUp = index > fromIndex && index <= toIndex;
             boolean movesDown = index < fromIndex && index >= toIndex;
-            renderTrack(graphics, track, movesUp ? y - rowHeight : movesDown ? y + rowHeight : y, false, mouseX);
+            renderTrack(canvas, track, movesUp ? y - rowHeight : movesDown ? y + rowHeight : y, false, mouseX);
         }
     }
 
-    private void renderTrack(GuiGraphics graphics, Track track, int y, boolean hovered, int mouseX) {
+    private void renderTrack(Canvas canvas, Track track, int y, boolean hovered, int mouseX) {
         boolean current = client.player().current().filter(track::is).isPresent();
-        renderRowBackground(graphics, y, current, hovered);
+        renderRowBackground(canvas, y, current, hovered);
 
         int coverX = rowLeft() + 2;
         int coverY = y + (rowHeight - COVER_SIZE) / 2;
         if (actions.canMove()) {
-            Theme.grip(graphics, coverX, y + (rowHeight - 5) / 2, hovered ? Theme.text() : Theme.textDisabled());
+            Theme.grip(canvas, coverX, y + (rowHeight - 5) / 2, hovered ? Theme.text() : Theme.textDisabled());
             coverX += GRIP_WIDTH;
         }
-        if (current) Theme.playingBars(graphics, coverX, coverY, client.player().state() == State.PLAYING);
-        else if (!client.covers().draw(graphics, track.cover(), coverX, coverY, COVER_SIZE)) {
-            Theme.icon(graphics, Icon.MUSIC, coverX, coverY, Theme.textDisabled());
+        if (current) Theme.playingBars(canvas, coverX, coverY, client.player().state() == State.PLAYING);
+        else if (!client.covers().draw(canvas, track.cover(), coverX, coverY, COVER_SIZE)) {
+            Theme.icon(canvas, Icon.MUSIC, coverX, coverY, Theme.textDisabled());
         }
 
         String duration = client.durations().get(track).map(Theme::formatTime).orElse("");
@@ -169,30 +170,29 @@ public final class TrackList extends ScrollList<Track> {
         int textEnd = hovered || favorite ? favoriteX : durationX;
         int textX = coverX + COVER_SIZE + Theme.GAP + 1;
         int textY = Theme.centerText(y, rowHeight);
-        Theme.trackText(graphics, track, textX, textY, textEnd - Theme.GAP - textX, current ? Theme.accent() : Theme.text());
+        Theme.trackText(canvas, track, textX, textY, textEnd - Theme.GAP - textX, current ? Theme.accent() : Theme.text());
 
         int iconY = y + (rowHeight - Icon.SIZE) / 2;
         if (hovered) {
             boolean onMenu = mouseX >= menuX();
             boolean onStar = mouseX >= starX() && !onMenu;
-            Theme.icon(graphics, Icon.DOTS, menuX() + 1, iconY, onMenu ? Theme.text() : Theme.textMuted());
-            if (!favorite) Theme.icon(graphics, Icon.STAR, favoriteX, iconY, onStar ? Theme.text() : Theme.textMuted());
+            Theme.icon(canvas, Icon.DOTS, menuX() + 1, iconY, onMenu ? Theme.text() : Theme.textMuted());
+            if (!favorite) Theme.icon(canvas, Icon.STAR, favoriteX, iconY, onStar ? Theme.text() : Theme.textMuted());
         } else {
-            Theme.text(graphics, duration, durationX, textY, rowRight() - durationX, Theme.textMuted());
+            Theme.text(canvas, duration, durationX, textY, rowRight() - durationX, Theme.textMuted());
         }
-        if (favorite) Theme.icon(graphics, Icon.STAR_ON, favoriteX, iconY, Theme.FAVORITE);
+        if (favorite) Theme.icon(canvas, Icon.STAR_ON, favoriteX, iconY, Theme.FAVORITE);
     }
 
     @Override
-    protected void renderOverlay(GuiGraphics graphics) {
+    protected void renderOverlay(Canvas canvas) {
         if (!moving) return;
-        int y = Math.clamp((int) Math.round(mouseY - grabOffset), getY(), Math.max(getY(), getBottom() - rowHeight));
+        int y = Java17.clamp((int) Math.round(mouseY - grabOffset), getY(), Math.max(getY(), getBottom() - rowHeight));
         // Covers sit on the same layer as text, so the held row has to be above both.
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 10);
-        Theme.box(graphics, rowLeft(), y, rowRight() - rowLeft(), rowHeight, Theme.controlHover(), Theme.accent());
-        renderTrack(graphics, pressed, y, false, -1);
-        graphics.pose().popPose();
+        canvas.above(() -> {
+            Theme.box(canvas, rowLeft(), y, rowRight() - rowLeft(), rowHeight, Theme.controlHover(), Theme.accent());
+            renderTrack(canvas, pressed, y, false, -1);
+        });
     }
 
     @Override

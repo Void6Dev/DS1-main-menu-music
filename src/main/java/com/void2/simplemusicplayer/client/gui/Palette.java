@@ -1,5 +1,7 @@
 package com.void2.simplemusicplayer.client.gui;
 
+import com.void2.simplemusicplayer.Java17;
+
 /**
  * Every color of the interface, derived from the three the user chooses. All values are ARGB.
  *
@@ -44,7 +46,7 @@ record Palette(int scrim, int panel, int panelBorder, int inset, int control, in
 
     private static int shade(int color, int change) {
         int result = 0xFF;
-        for (int shift = 16; shift >= 0; shift -= 8) result = result << 8 | Math.clamp(channel(color, shift) + change, 0, 255);
+        for (int shift = 16; shift >= 0; shift -= 8) result = result << 8 | Java17.clamp(channel(color, shift) + change, 0, 255);
         return result;
     }
 

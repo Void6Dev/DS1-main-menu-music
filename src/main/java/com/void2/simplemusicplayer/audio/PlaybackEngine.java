@@ -1,5 +1,6 @@
 package com.void2.simplemusicplayer.audio;
 
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.audio.PlaybackSnapshot.State;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -121,7 +122,7 @@ public final class PlaybackEngine implements AutoCloseable {
     }
 
     public void setGain(float gain) {
-        this.gain = Math.clamp(gain, 0f, 1f);
+        this.gain = Java17.clamp(gain, 0f, 1f);
         withAll(ActiveTrack::applyGain);
     }
 
@@ -428,7 +429,7 @@ public final class PlaybackEngine implements AutoCloseable {
         }
 
         void restartAt(long frame) throws IOException {
-            long target = Math.clamp(frame, 0, Math.max(0, decoder.totalFrames() - 1));
+            long target = Java17.clampLong(frame, 0, Math.max(0, decoder.totalFrames() - 1));
             decoder.seek(target);
             voice.flush();
             queued.clear();

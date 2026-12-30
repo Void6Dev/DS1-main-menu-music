@@ -3,7 +3,7 @@ package com.void2.simplemusicplayer.client.gui;
 import com.void2.simplemusicplayer.client.gui.widget.ColorField;
 import com.void2.simplemusicplayer.client.gui.widget.ThemedTextField;
 import com.void2.simplemusicplayer.config.MusicConfig;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -56,15 +56,15 @@ public final class ColorPickerScreen extends ThemedScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void renderContent(Canvas canvas, int mouseX, int mouseY) {
         int x = right - SIDE_WIDTH;
         int y = top + Theme.CONTROL_HEIGHT + Theme.PADDING;
-        renderSample(graphics, Theme.translate("color.new"), x, y, color);
-        renderSample(graphics, Theme.translate("color.old"), x, y + SAMPLE_DISTANCE, oldColor);
+        renderSample(canvas, Theme.translate("color.new"), x, y, color);
+        renderSample(canvas, Theme.translate("color.old"), x, y + SAMPLE_DISTANCE, oldColor);
     }
 
-    private static void renderSample(GuiGraphics graphics, Component label, int x, int y, int color) {
-        Theme.text(graphics, label, x, y, SIDE_WIDTH, Theme.textMuted());
-        Theme.box(graphics, x, y + 11, SIDE_WIDTH, SAMPLE_HEIGHT, color, Theme.controlBorder());
+    private static void renderSample(Canvas canvas, Component label, int x, int y, int color) {
+        Theme.text(canvas, label, x, y, SIDE_WIDTH, Theme.textMuted());
+        Theme.box(canvas, x, y + 11, SIDE_WIDTH, SAMPLE_HEIGHT, color, Theme.controlBorder());
     }
 }

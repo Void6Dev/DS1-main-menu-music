@@ -1,5 +1,7 @@
 package com.void2.simplemusicplayer.library;
 
+import com.void2.simplemusicplayer.Java17;
+
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -244,7 +246,7 @@ public record AudioTags(String title, String artist, byte[] picture) {
             block.position(block.position() + 4 + block.getInt(block.position())); // MIME type
             block.position(block.position() + 4 + block.getInt(block.position())); // description
             block.position(block.position() + 16); // size and colors
-            byte[] data = new byte[Math.clamp(block.getInt(), 0, block.remaining())];
+            byte[] data = new byte[Java17.clamp(block.getInt(), 0, block.remaining())];
             block.get(data);
             found.addPicture(type, data);
         } catch (RuntimeException e) {
@@ -392,7 +394,7 @@ public record AudioTags(String title, String artist, byte[] picture) {
                 if (header.length < 27 || header[0] != 'O' || header[1] != 'g') throw new EOFException("No more pages");
                 for (byte size : file.readNBytes(header[26] & 0xFF)) pieces.add(size & 0xFF);
             }
-            left = pieces.removeFirst();
+            left = pieces.remove(0);
             lastPiece = left < 255;
         }
 

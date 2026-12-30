@@ -1,13 +1,12 @@
 package com.void2.simplemusicplayer.client.gui.overlay;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.void2.simplemusicplayer.client.MusicClient;
 import com.void2.simplemusicplayer.client.gui.Theme;
 import com.void2.simplemusicplayer.client.gui.widget.NowPlaying;
 import com.void2.simplemusicplayer.config.MusicConfig;
 import com.void2.simplemusicplayer.library.Track;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 
 /** Tells which track has started and which one follows. Waits while a screen is open. */
 final class TrackToast {
@@ -34,9 +33,9 @@ final class TrackToast {
         shownMillis = 0;
     }
 
-    void render(GuiGraphics graphics) {
+    void render(Canvas canvas) {
         if (track == null) return;
-        long now = Util.getMillis();
+        long now = Platform.millis();
         shownMillis += Math.min(now - lastFrame, MAX_FRAME_MILLIS);
         lastFrame = now;
         if (shownMillis >= SHOWN_MILLIS || !MusicConfig.SHOW_TRACK_TOAST.get()) {
@@ -45,20 +44,19 @@ final class TrackToast {
         }
 
         float opacity = Math.min(1f, Math.min(shownMillis, SHOWN_MILLIS - shownMillis) / (float) FADE_MILLIS);
-        int x = MusicConfig.TOAST_POSITION.get().x(graphics.guiWidth(), WIDTH, Theme.GAP);
-        int y = MusicConfig.TOAST_POSITION.get().y(graphics.guiHeight(), HEIGHT, Theme.GAP);
+        int x = MusicConfig.TOAST_POSITION.get().x(canvas.width(), WIDTH, Theme.GAP);
+        int y = MusicConfig.TOAST_POSITION.get().y(canvas.height(), HEIGHT, Theme.GAP);
         // Slides out of the nearest edge instead of changing the opacity: text cannot be drawn half transparent reliably.
         int hidden = Math.round((1 - opacity) * (WIDTH + Theme.GAP));
-        x += x < graphics.guiWidth() / 2 ? -hidden : hidden;
+        x += x < canvas.width() / 2 ? -hidden : hidden;
 
-        RenderSystem.enableBlend();
-        Theme.panel(graphics, x, y, WIDTH, HEIGHT);
-        NowPlaying.drawGlow(graphics, client, track, x + 1, y + 2, WIDTH - 2, HEIGHT - 4);
-        NowPlaying.drawCover(graphics, client, track, x + PADDING, y + PADDING, COVER_SIZE);
+        Theme.panel(canvas, x, y, WIDTH, HEIGHT);
+        NowPlaying.drawGlow(canvas, client, track, x + 1, y + 2, WIDTH - 2, HEIGHT - 4);
+        NowPlaying.drawCover(canvas, client, track, x + PADDING, y + PADDING, COVER_SIZE);
         int textX = x + 2 * PADDING + COVER_SIZE + 1;
         int textWidth = x + WIDTH - PADDING - textX;
-        Theme.trackText(graphics, track, textX, y + PADDING + 2, textWidth, Theme.text());
+        Theme.trackText(canvas, track, textX, y + PADDING + 2, textWidth, Theme.text());
         String secondLine = client.player().upcoming().map(next -> Theme.translate("toast.next", next.title()).getString()).orElse(track.artist());
-        Theme.text(graphics, secondLine, textX, y + PADDING + 13, textWidth, Theme.textMuted());
+        Theme.text(canvas, secondLine, textX, y + PADDING + 13, textWidth, Theme.textMuted());
     }
 }

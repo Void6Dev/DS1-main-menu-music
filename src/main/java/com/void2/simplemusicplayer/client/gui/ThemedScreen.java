@@ -3,7 +3,9 @@ package com.void2.simplemusicplayer.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.void2.simplemusicplayer.client.gui.widget.ContextMenu;
 import com.void2.simplemusicplayer.client.gui.widget.ThemedButton;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.BaseScreen;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -15,11 +17,9 @@ import java.util.function.BooleanSupplier;
  * Base of every screen of the mod: a centered panel with a title bar and a close button. Subclasses add their widgets
  * in {@link #buildContent()} inside the area described by {@link #left}, {@link #top}, {@link #right} and {@link #bottom}.
  */
-public abstract class ThemedScreen extends Screen {
+public abstract class ThemedScreen extends BaseScreen {
     private static final int SCREEN_MARGIN = 8;
     private static final int HEADER_BUTTON_INSET = (Theme.HEADER_HEIGHT - Theme.CONTROL_HEIGHT) / 2;
-    private static final float MENU_LAYER = 400;
-    private static final int NOWHERE = -1;
 
     protected final Screen parent;
     private final int maxPanelWidth;
@@ -55,7 +55,7 @@ public abstract class ThemedScreen extends Screen {
     }
 
     /** Draws what is not a widget, on top of the widgets. */
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {}
+    protected void renderContent(Canvas canvas, int mouseX, int mouseY) {}
 
     @Override
     protected final void init() {
@@ -120,75 +120,62 @@ public abstract class ThemedScreen extends Screen {
     // ---- drawing ----
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        if (minecraft.level == null) renderPanorama(graphics, partialTick);
-        renderBlurredBackground(partialTick);
-        graphics.fill(0, 0, width, height, Theme.scrim());
-        renderPanel(graphics);
+    protected final void drawBackground(Canvas canvas) {
+        canvas.fill(0, 0, width, height, Theme.scrim());
+        renderPanel(canvas);
     }
 
     /** Draws everything that lies below the widgets. */
-    protected void renderPanel(GuiGraphics graphics) {
-        Theme.panel(graphics, panelX, panelY, panelWidth, panelHeight);
-        Theme.icon(graphics, Icon.MUSIC, left, panelY + (Theme.HEADER_HEIGHT - Icon.SIZE) / 2, Theme.accent());
-        Theme.horizontalLine(graphics, panelX + 1, panelY + Theme.HEADER_HEIGHT, panelWidth - 2);
+    protected void renderPanel(Canvas canvas) {
+        Theme.panel(canvas, panelX, panelY, panelWidth, panelHeight);
+        Theme.icon(canvas, Icon.MUSIC, left, panelY + (Theme.HEADER_HEIGHT - Icon.SIZE) / 2, Theme.accent());
+        Theme.horizontalLine(canvas, panelX + 1, panelY + Theme.HEADER_HEIGHT, panelWidth - 2);
         if (tabsEnd > 0) return;
         int titleX = left + Icon.SIZE + Theme.PADDING;
-        Theme.text(graphics, title, titleX, Theme.centerText(panelY, Theme.HEADER_HEIGHT),
+        Theme.text(canvas, title, titleX, Theme.centerText(panelY, Theme.HEADER_HEIGHT),
                 headerButtonsStart() - Theme.GAP - titleX, Theme.text());
     }
 
+    /** Nothing below an open menu reacts to the mouse. */
     @Override
-    public final void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Nothing below an open menu reacts to the mouse.
-        int x = menu == null ? mouseX : NOWHERE;
-        int y = menu == null ? mouseY : NOWHERE;
-        super.render(graphics, x, y, partialTick);
-        renderContent(graphics, x, y);
-        if (menu == null) return;
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, MENU_LAYER);
-        menu.render(graphics, mouseX, mouseY);
-        graphics.pose().popPose();
+    protected final boolean isCovered() {
+        return menu != null;
+    }
+
+    @Override
+    protected final void drawForeground(Canvas canvas, int mouseX, int mouseY) {
+        renderContent(canvas, menu == null ? mouseX : NOWHERE, menu == null ? mouseY : NOWHERE);
+        if (menu != null) canvas.onTop(() -> menu.render(canvas, mouseX, mouseY));
     }
 
     // ---- input ----
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (menu != null) {
-            ContextMenu clicked = menu;
-            menu = null; // The chosen item may open another menu.
-            clicked.click(mouseX, mouseY);
-            return true;
-        }
-        // Clicking next to a text field ends typing.
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
-        setFocused(null);
-        return false;
+    protected final boolean click(double mouseX, double mouseY) {
+        if (menu == null) return false;
+        ContextMenu clicked = menu;
+        menu = null; // The chosen item may open another menu.
+        clicked.click(mouseX, mouseY);
+        return true;
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (menu != null) {
-            menu.scroll(scrollY);
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    protected final boolean turnWheel(double amount) {
+        if (menu == null) return false;
+        menu.scroll(amount);
+        return true;
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == InputConstants.KEY_ESCAPE && menu != null) {
-            menu = null;
-            return true;
-        }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+    protected boolean pressKey(int keyCode) {
+        if (keyCode != InputConstants.KEY_ESCAPE || menu == null) return false;
+        menu = null;
+        return true;
     }
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        Platform.show(parent);
     }
 
     /** Keeps the game paused when opened from the pause menu and running when opened with a hotkey. */

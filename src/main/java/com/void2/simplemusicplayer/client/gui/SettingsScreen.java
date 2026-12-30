@@ -9,16 +9,14 @@ import com.void2.simplemusicplayer.client.gui.widget.ThemedTextField;
 import com.void2.simplemusicplayer.client.gui.widget.ThemedToggle;
 import com.void2.simplemusicplayer.config.MusicChoice;
 import com.void2.simplemusicplayer.config.MusicConfig;
+import com.void2.simplemusicplayer.config.Option;
 import com.void2.simplemusicplayer.config.Situation;
 import com.void2.simplemusicplayer.library.TrackSource;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.neoforged.neoforge.common.ModConfigSpec.BooleanValue;
-import net.neoforged.neoforge.common.ModConfigSpec.ConfigValue;
-import net.neoforged.neoforge.common.ModConfigSpec.EnumValue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,11 +29,11 @@ import java.util.Locale;
 public final class SettingsScreen extends ThemedScreen {
     public enum Tab { GENERAL, SITUATIONS, LOOK, IMPORT }
 
-    private record Switch(String key, BooleanValue option) {}
+    private record Switch(String key, Option<Boolean> option) {}
 
-    private record Choice(String key, EnumValue<?> option) {}
+    private record Choice(String key, Option<? extends Enum<?>> option) {}
 
-    private record ColorOption(String key, ConfigValue<String> option) {}
+    private record ColorOption(String key, Option<String> option) {}
 
     private static final List<Switch> GENERAL = List.of(
             new Switch("enabled", MusicConfig.ENABLED),
@@ -137,8 +135,9 @@ public final class SettingsScreen extends ThemedScreen {
         return y;
     }
 
-    private static <T extends Enum<T>> void chooseNext(EnumValue<T> option) {
-        T[] values = option.get().getDeclaringClass().getEnumConstants();
+    @SuppressWarnings("unchecked")
+    private static <T extends Enum<?>> void chooseNext(Option<T> option) {
+        T[] values = (T[]) option.get().getDeclaringClass().getEnumConstants();
         MusicConfig.set(option, values[(option.get().ordinal() + 1) % values.length]);
     }
 
@@ -149,9 +148,9 @@ public final class SettingsScreen extends ThemedScreen {
         int buttonWidth = (contentWidth() - Theme.GAP) / 2;
         int buttonY = bottom - Theme.CONTROL_HEIGHT;
         addRenderableWidget(ThemedButton.text(Theme.translate("open_folder"), buttonWidth,
-                () -> Util.getPlatform().openPath(client.library().paths().root())).at(left, buttonY));
+                () -> Platform.open(client.library().paths().root())).at(left, buttonY));
         addRenderableWidget(ThemedButton.text(Theme.translate("settings.open_file"), buttonWidth,
-                () -> Util.getPlatform().openPath(MusicConfig.file())).at(right - buttonWidth, buttonY));
+                () -> Platform.open(MusicConfig.file())).at(right - buttonWidth, buttonY));
     }
 
     // ---- situations ----
@@ -179,7 +178,7 @@ public final class SettingsScreen extends ThemedScreen {
         for (int i = 0; i < COLORS.size(); i++) buildColor(COLORS.get(i), colorsY + i * ROW);
 
         addRenderableWidget(ThemedButton.text(Theme.translate("settings.reset_colors"), contentWidth(), () -> {
-            for (ColorOption color : COLORS) MusicConfig.set(color.option, color.option.getDefault());
+            for (ColorOption color : COLORS) MusicConfig.set(color.option, color.option.initial());
             rebuildWidgets();
         }).at(left, bottom - Theme.CONTROL_HEIGHT));
     }
@@ -193,7 +192,7 @@ public final class SettingsScreen extends ThemedScreen {
         });
         addRenderableWidget(code);
         addRenderableWidget(new ColorButton(pickX, y, () -> MusicConfig.parseColor(color.option.get()),
-                () -> minecraft.setScreen(new ColorPickerScreen(this, Theme.translate("settings." + color.key),
+                () -> Platform.show(new ColorPickerScreen(this, Theme.translate("settings." + color.key),
                         MusicConfig.parseColor(color.option.get()), picked -> {
                             MusicConfig.set(color.option, MusicConfig.formatColor(picked));
                             rebuildWidgets();
@@ -203,38 +202,38 @@ public final class SettingsScreen extends ThemedScreen {
     // ---- drawing ----
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void renderContent(Canvas canvas, int mouseX, int mouseY) {
         switch (tab) {
-            case GENERAL -> labelChoices(graphics, GENERAL_CHOICES);
+            case GENERAL -> labelChoices(canvas, GENERAL_CHOICES);
             case SITUATIONS -> {
                 for (int i = 0; i < hint.size(); i++) {
-                    graphics.drawString(font, hint.get(i), left, hintY + i * HINT_LINE, Theme.textMuted(), false);
+                    canvas.text(hint.get(i), left, hintY + i * HINT_LINE, Theme.textMuted());
                 }
             }
             case LOOK -> {
-                labelChoices(graphics, List.of(POSITION));
-                labelColors(graphics);
+                labelChoices(canvas, List.of(POSITION));
+                labelColors(canvas);
             }
-            case IMPORT -> labelChoices(graphics, IMPORT_CHOICES);
+            case IMPORT -> labelChoices(canvas, IMPORT_CHOICES);
         }
     }
 
-    private void labelChoices(GuiGraphics graphics, List<Choice> choices) {
+    private void labelChoices(Canvas canvas, List<Choice> choices) {
         for (int i = 0; i < choices.size(); i++) {
-            label(graphics, Theme.translate("settings." + choices.get(i).key), left + Theme.GAP, choicesY + i * ROW,
+            label(canvas, Theme.translate("settings." + choices.get(i).key), left + Theme.GAP, choicesY + i * ROW,
                     contentWidth() / 2 - Theme.GAP, Theme.text());
         }
     }
 
-    private void labelColors(GuiGraphics graphics) {
+    private void labelColors(Canvas canvas) {
         int colorWidth = contentWidth() - Theme.CONTROL_HEIGHT - CODE_WIDTH - 4 * Theme.GAP;
         for (int i = 0; i < COLORS.size(); i++) {
-            label(graphics, Theme.translate("settings." + COLORS.get(i).key), left + Theme.GAP, colorsY + i * ROW, colorWidth, Theme.text());
+            label(canvas, Theme.translate("settings." + COLORS.get(i).key), left + Theme.GAP, colorsY + i * ROW, colorWidth, Theme.text());
         }
     }
 
-    private static void label(GuiGraphics graphics, Component text, int x, int y, int maxWidth, int color) {
-        Theme.text(graphics, text, x, Theme.centerText(y, Theme.CONTROL_HEIGHT), maxWidth, color);
+    private static void label(Canvas canvas, Component text, int x, int y, int maxWidth, int color) {
+        Theme.text(canvas, text, x, Theme.centerText(y, Theme.CONTROL_HEIGHT), maxWidth, color);
     }
 
     @Override

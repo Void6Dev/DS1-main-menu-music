@@ -3,9 +3,9 @@ package com.void2.simplemusicplayer.client.gui;
 import com.void2.simplemusicplayer.client.Keybind;
 import com.void2.simplemusicplayer.client.gui.widget.ScrollList;
 import com.void2.simplemusicplayer.client.gui.widget.ThemedButton;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -23,7 +23,7 @@ public final class HelpScreen extends ThemedScreen {
         KeyList list = addRenderableWidget(new KeyList(left, top, contentWidth(), buttonY - Theme.GAP - top));
         list.setRows(List.of(Keybind.values()), Component.empty());
         addRenderableWidget(ThemedButton.text(Theme.translate("help.change"), contentWidth(),
-                () -> minecraft.setScreen(new KeyBindsScreen(this, minecraft.options))).at(left, buttonY));
+                () -> Platform.show(Platform.createControls(this))).at(left, buttonY));
     }
 
     private static final class KeyList extends ScrollList<Keybind> {
@@ -35,15 +35,15 @@ public final class HelpScreen extends ThemedScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, Keybind keybind, int index, int y, boolean hovered, int mouseX, int mouseY) {
-            Theme.key(graphics, Theme.fit(keybind.keyName(), KEY_COLUMN - 10), rowLeft(), y + 1);
+        protected void renderRow(Canvas canvas, Keybind keybind, int index, int y, boolean hovered, int mouseX, int mouseY) {
+            Theme.key(canvas, Theme.fit(keybind.keyName(), KEY_COLUMN - 10), rowLeft(), y + 1);
             String place = Theme.translate("help.scope." + keybind.scope().name().toLowerCase(Locale.ROOT)).getString();
             int placeWidth = Theme.font().width(place);
             int textX = rowLeft() + KEY_COLUMN;
             int textY = Theme.centerText(y, ROW_HEIGHT);
             int placeX = rowRight() - Theme.GAP - placeWidth;
-            Theme.text(graphics, keybind.description(), textX, textY, placeX - Theme.GAP - textX, Theme.text());
-            Theme.text(graphics, place, placeX, textY, placeWidth, Theme.textMuted());
+            Theme.text(canvas, keybind.description(), textX, textY, placeX - Theme.GAP - textX, Theme.text());
+            Theme.text(canvas, place, placeX, textY, placeWidth, Theme.textMuted());
         }
 
         @Override

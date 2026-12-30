@@ -2,9 +2,9 @@ package com.void2.simplemusicplayer.client.gui.widget;
 
 import com.void2.simplemusicplayer.client.gui.Icon;
 import com.void2.simplemusicplayer.client.gui.Theme;
+import com.void2.simplemusicplayer.platform.BaseButton;
+import com.void2.simplemusicplayer.platform.Canvas;
 import com.void2.simplemusicplayer.player.MusicPlayer;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
@@ -14,7 +14,7 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /** The only button of the mod: an icon with a tooltip, or a text label. Its look may follow live state. */
-public final class ThemedButton extends AbstractButton {
+public final class ThemedButton extends BaseButton {
     private enum Style {
         /** Has no background until the mouse is over it. */
         FLAT,
@@ -113,12 +113,12 @@ public final class ThemedButton extends AbstractButton {
     }
 
     @Override
-    public void onPress() {
+    protected void press() {
         action.run();
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void draw(Canvas canvas, int mouseX, int mouseY) {
         active = enabled.getAsBoolean();
         Component current = label.get();
         if (!current.equals(getMessage())) {
@@ -128,26 +128,26 @@ public final class ThemedButton extends AbstractButton {
 
         boolean lit = highlighted.getAsBoolean();
         boolean hot = Theme.isHot(this);
-        renderBackground(graphics, lit, hot);
+        renderBackground(canvas, lit, hot);
         int color = color(lit, hot);
         if (icon != null) {
-            Theme.icon(graphics, icon.get(), getX() + (width - Icon.SIZE) / 2, getY() + (height - Icon.SIZE) / 2, color);
+            Theme.icon(canvas, icon.get(), getX() + (width - Icon.SIZE) / 2, getY() + (height - Icon.SIZE) / 2, color);
         } else {
-            Theme.centeredText(graphics, current.getString(), getX() + width / 2, Theme.centerText(getY(), height),
+            Theme.centeredText(canvas, current.getString(), getX() + width / 2, Theme.centerText(getY(), height),
                     width - 2 * Theme.GAP, color);
         }
     }
 
-    private void renderBackground(GuiGraphics graphics, boolean lit, boolean hot) {
+    private void renderBackground(Canvas canvas, boolean lit, boolean hot) {
         switch (style) {
             case FLAT -> {
-                if (hot) Theme.round(graphics, getX(), getY(), width, height, Theme.controlHover());
+                if (hot) Theme.round(canvas, getX(), getY(), width, height, Theme.controlHover());
             }
-            case SOLID -> Theme.round(graphics, getX(), getY(), width, height, hot ? Theme.controlHover() : Theme.control());
-            case PRIMARY -> Theme.round(graphics, getX(), getY(), width, height,
+            case SOLID -> Theme.round(canvas, getX(), getY(), width, height, hot ? Theme.controlHover() : Theme.control());
+            case PRIMARY -> Theme.round(canvas, getX(), getY(), width, height,
                     !active ? Theme.control() : hot ? Theme.accentHover() : Theme.accent());
             case TAB -> {
-                if (lit) graphics.fill(getX() + Theme.GAP, getBottom() - 1, getRight() - Theme.GAP, getBottom() + 1, Theme.accent());
+                if (lit) canvas.fill(getX() + Theme.GAP, getBottom() - 1, getRight() - Theme.GAP, getBottom() + 1, Theme.accent());
             }
         }
     }

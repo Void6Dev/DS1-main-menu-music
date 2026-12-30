@@ -1,9 +1,10 @@
 package com.void2.simplemusicplayer.client.gui.widget;
 
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.client.gui.Theme;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
+import com.void2.simplemusicplayer.platform.BaseWidget;
+import com.void2.simplemusicplayer.platform.Canvas;
+import com.void2.simplemusicplayer.platform.Platform;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.sounds.SoundManager;
@@ -15,15 +16,13 @@ import java.util.List;
  * Scrollable list with rows of equal height, drawn straight on the panel. Subclasses draw the rows and react to clicks
  * on them.
  */
-public abstract class ScrollList<T> extends AbstractWidget {
+public abstract class ScrollList<T> extends BaseWidget {
     /** Reacts to the mouse in the whole width, but is drawn thinner. */
     private static final int SCROLLBAR_SPACE = 4;
     private static final int SCROLLBAR_WIDTH = 2;
     /** How fast the list glides to the place the mouse wheel has chosen. */
     private static final double GLIDE_MILLIS = 60;
     private static final int WHEEL_ROWS = 2;
-    protected static final int LEFT_BUTTON = 0;
-    protected static final int RIGHT_BUTTON = 1;
 
     protected final int rowHeight;
     private List<T> rows = List.of();
@@ -40,7 +39,7 @@ public abstract class ScrollList<T> extends AbstractWidget {
         this.rowHeight = rowHeight;
     }
 
-    protected abstract void renderRow(GuiGraphics graphics, T row, int index, int y, boolean hovered, int mouseX, int mouseY);
+    protected abstract void renderRow(Canvas canvas, T row, int index, int y, boolean hovered, int mouseX, int mouseY);
 
     protected abstract void clickRow(T row, double mouseX, double mouseY, int button);
 
@@ -63,7 +62,7 @@ public abstract class ScrollList<T> extends AbstractWidget {
     }
 
     public final void scrollTo(double position) {
-        scroll = Math.clamp(position, 0, maxScroll());
+        scroll = Java17.clamp(position, 0, maxScroll());
         shownScroll = scroll;
     }
 
@@ -78,7 +77,7 @@ public abstract class ScrollList<T> extends AbstractWidget {
     }
 
     private int scrollbarHandleHeight() {
-        return Math.clamp((long) height * height / Math.max(1, rows.size() * rowHeight), Math.min(12, height), height);
+        return Java17.clamp((long) height * height / Math.max(1, rows.size() * rowHeight), Math.min(12, height), height);
     }
 
     protected final int rowLeft() {
@@ -103,12 +102,12 @@ public abstract class ScrollList<T> extends AbstractWidget {
     // ---- input ----
 
     @Override
-    protected boolean isValidClickButton(int button) {
+    protected boolean reactsTo(int button) {
         return button == LEFT_BUTTON || button == RIGHT_BUTTON;
     }
 
     @Override
-    public final void onClick(double mouseX, double mouseY, int button) {
+    protected final void press(double mouseX, double mouseY, int button) {
         if (maxScroll() > 0 && mouseX >= rowRight()) {
             draggingScrollbar = true;
             dragScrollbar(mouseY);
@@ -119,78 +118,77 @@ public abstract class ScrollList<T> extends AbstractWidget {
     }
 
     @Override
-    protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
+    protected void drag(double mouseX, double mouseY) {
         if (draggingScrollbar) dragScrollbar(mouseY);
     }
 
     @Override
-    public void onRelease(double mouseX, double mouseY) {
+    protected void release() {
         draggingScrollbar = false;
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (!isMouseOver(mouseX, mouseY)) return false;
-        scroll = Math.clamp(scroll - scrollY * WHEEL_ROWS * rowHeight, 0, maxScroll());
+    protected boolean turnWheel(double amount) {
+        scroll = Java17.clamp(scroll - amount * WHEEL_ROWS * rowHeight, 0, maxScroll());
         return true;
     }
 
     // ---- drawing ----
 
     @Override
-    protected final void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected final void draw(Canvas canvas, int mouseX, int mouseY) {
         update();
         glide();
         if (rows.isEmpty()) {
-            renderEmptyText(graphics);
+            renderEmptyText(canvas);
             return;
         }
-        graphics.enableScissor(getX(), getY(), getRight(), getBottom());
+        canvas.enableScissor(getX(), getY(), getRight(), getBottom());
         hoveredRow = isHovered() && mouseX < rowRight() ? rowAt(mouseY) : -1;
         int first = (int) (shownScroll / rowHeight);
         int last = Math.min(rows.size() - 1, (int) ((shownScroll + height) / rowHeight));
         for (int row = first; row <= last; row++) {
-            renderRow(graphics, rows.get(row), row, rowY(row), row == hoveredRow, mouseX, mouseY);
+            renderRow(canvas, rows.get(row), row, rowY(row), row == hoveredRow, mouseX, mouseY);
         }
-        renderOverlay(graphics);
-        graphics.disableScissor();
-        renderScrollbar(graphics);
+        renderOverlay(canvas);
+        canvas.disableScissor();
+        renderScrollbar(canvas);
     }
 
     private void glide() {
-        long now = Util.getMillis();
+        long now = Platform.millis();
         shownScroll += (scroll - shownScroll) * (1 - Math.exp((lastFrame - now) / GLIDE_MILLIS));
         if (Math.abs(scroll - shownScroll) < 0.5) shownScroll = scroll;
         lastFrame = now;
     }
 
     /** Background of a row that is chosen or under the mouse. */
-    protected final void renderRowBackground(GuiGraphics graphics, int y, boolean selected, boolean hovered) {
+    protected final void renderRowBackground(Canvas canvas, int y, boolean selected, boolean hovered) {
         if (!selected && !hovered) return;
-        Theme.round(graphics, rowLeft(), y, rowRight() - rowLeft(), rowHeight, selected ? Theme.selection() : Theme.control());
+        Theme.round(canvas, rowLeft(), y, rowRight() - rowLeft(), rowHeight, selected ? Theme.selection() : Theme.control());
     }
 
     /** Called before every frame; a list may take over new rows here. */
     protected void update() {}
 
     /** Draws over the rows. */
-    protected void renderOverlay(GuiGraphics graphics) {}
+    protected void renderOverlay(Canvas canvas) {}
 
-    private void renderScrollbar(GuiGraphics graphics) {
+    private void renderScrollbar(Canvas canvas) {
         int range = maxScroll();
         if (range == 0) return;
         int handle = scrollbarHandleHeight();
         int x = getRight() - SCROLLBAR_WIDTH;
         int y = getY() + (int) (shownScroll / range * (height - handle));
-        graphics.fill(x, y, x + SCROLLBAR_WIDTH, y + handle, draggingScrollbar ? Theme.accent() : Theme.groove());
+        canvas.fill(x, y, x + SCROLLBAR_WIDTH, y + handle, draggingScrollbar ? Theme.accent() : Theme.groove());
     }
 
-    private void renderEmptyText(GuiGraphics graphics) {
+    private void renderEmptyText(Canvas canvas) {
         var lines = Theme.font().split(emptyText, width - 2 * Theme.PADDING);
         int lineHeight = Theme.font().lineHeight + 2;
         int y = getY() + (height - lines.size() * lineHeight) / 2;
         for (var line : lines) {
-            graphics.drawString(Theme.font(), line, getX() + (width - Theme.font().width(line)) / 2, y, Theme.textMuted(), false);
+            canvas.text(line, getX() + (width - Theme.font().width(line)) / 2, y, Theme.textMuted());
             y += lineHeight;
         }
     }

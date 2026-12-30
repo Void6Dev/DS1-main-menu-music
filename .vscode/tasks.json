@@ -6,9 +6,19 @@
             "label": "Minecraft",
             "detail": "Compile the changes and start the game with the mod",
             "type": "shell",
-            "command": "./gradlew runClient",
-            "windows": { "command": ".\\gradlew.bat runClient" },
+            "command": "./gradlew :1.21.1:runClient",
+            "windows": { "command": ".\\gradlew.bat :1.21.1:runClient" },
             "group": { "kind": "build", "isDefault": true },
+            "presentation": { "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Minecraft (other version)",
+            "detail": "The same, but asks for the version of the game",
+            "type": "shell",
+            "command": "./gradlew :${input:version}:runClient",
+            "windows": { "command": ".\\gradlew.bat :${input:version}:runClient" },
+            "group": "build",
             "presentation": { "panel": "dedicated", "clear": true },
             "problemMatcher": []
         },
@@ -22,13 +32,22 @@
             "problemMatcher": []
         },
         {
-            "label": "Mod jar",
-            "detail": "The result is in build/libs",
+            "label": "Mod jars",
+            "detail": "The results for all versions of the game are in build/libs",
             "type": "shell",
             "command": "./gradlew build",
             "windows": { "command": ".\\gradlew.bat build" },
             "presentation": { "panel": "dedicated", "clear": true },
             "problemMatcher": []
+        }
+    ],
+    "inputs": [
+        {
+            "id": "version",
+            "type": "pickString",
+            "description": "Version of Minecraft",
+            "options": ["1.20.1", "1.21.1", "1.21.11", "26.2", "26.3", "26.4"],
+            "default": "26.4"
         }
     ]
 }

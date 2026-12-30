@@ -1,0 +1,7 @@
+// Minecraft 1.21.1 and newer.
+apply from: rootProject.file('gradle/common.gradle')
+
+// The jars of all versions are collected in one place.
+tasks.named('jar', Jar).configure {
+    destinationDirectory = rootProject.layout.buildDirectory.dir('libs')
+}

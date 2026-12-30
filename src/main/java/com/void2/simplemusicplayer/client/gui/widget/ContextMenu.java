@@ -1,7 +1,8 @@
 package com.void2.simplemusicplayer.client.gui.widget;
 
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.client.gui.Theme;
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -40,7 +41,7 @@ public final class ContextMenu {
     }
 
     public void scroll(double amount) {
-        firstItem = Math.clamp(firstItem - (int) Math.signum(amount), 0, items.size() - visibleItems);
+        firstItem = Java17.clamp(firstItem - (int) Math.signum(amount), 0, items.size() - visibleItems);
     }
 
     public void click(double mouseX, double mouseY) {
@@ -53,19 +54,19 @@ public final class ContextMenu {
         return firstItem + (int) (mouseY - y - 1) / ITEM_HEIGHT;
     }
 
-    public void render(GuiGraphics graphics, int mouseX, int mouseY) {
-        Theme.box(graphics, x, y, width, height(), Theme.control(), Theme.controlBorder());
+    public void render(Canvas canvas, int mouseX, int mouseY) {
+        Theme.box(canvas, x, y, width, height(), Theme.control(), Theme.controlBorder());
         int hovered = itemAt(mouseX, mouseY);
         for (int row = 0; row < visibleItems; row++) {
             Item item = items.get(firstItem + row);
             int itemY = y + 1 + row * ITEM_HEIGHT;
-            if (firstItem + row == hovered) graphics.fill(x + 1, itemY, x + width - 1, itemY + ITEM_HEIGHT, Theme.controlHover());
-            Theme.text(graphics, item.label(), x + Theme.PADDING, Theme.centerText(itemY, ITEM_HEIGHT),
+            if (firstItem + row == hovered) canvas.fill(x + 1, itemY, x + width - 1, itemY + ITEM_HEIGHT, Theme.controlHover());
+            Theme.text(canvas, item.label(), x + Theme.PADDING, Theme.centerText(itemY, ITEM_HEIGHT),
                     width - 2 * Theme.PADDING, item.dangerous() ? Theme.DANGER : Theme.text());
         }
         if (firstItem + visibleItems < items.size()) {
-            graphics.fill(x + 1, y + height() - 2, x + width - 1, y + height() - 1, Theme.accent());
+            canvas.fill(x + 1, y + height() - 2, x + width - 1, y + height() - 1, Theme.accent());
         }
-        if (firstItem > 0) graphics.fill(x + 1, y + 1, x + width - 1, y + 2, Theme.accent());
+        if (firstItem > 0) canvas.fill(x + 1, y + 1, x + width - 1, y + 2, Theme.accent());
     }
 }

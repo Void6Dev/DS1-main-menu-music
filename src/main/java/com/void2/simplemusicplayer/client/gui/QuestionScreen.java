@@ -1,6 +1,6 @@
 package com.void2.simplemusicplayer.client.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import com.void2.simplemusicplayer.platform.Canvas;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -39,10 +39,10 @@ public final class QuestionScreen extends ThemedScreen {
     }
 
     @Override
-    protected void renderContent(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void renderContent(Canvas canvas, int mouseX, int mouseY) {
         int y = top;
         for (FormattedCharSequence line : lines) {
-            graphics.drawString(font, line, left, y, Theme.text(), false);
+            canvas.text(line, left, y, Theme.text());
             y += LINE_HEIGHT;
         }
     }

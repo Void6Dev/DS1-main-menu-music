@@ -1,8 +1,9 @@
 package com.void2.simplemusicplayer.client.gui.widget;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.void2.simplemusicplayer.Java17;
 import com.void2.simplemusicplayer.client.gui.Theme;
-import net.minecraft.client.gui.components.AbstractWidget;
+import com.void2.simplemusicplayer.platform.BaseWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
@@ -11,7 +12,7 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 
 /** Behavior of everything that is dragged to a value from 0 to 1. Subclasses decide how it looks. */
-abstract class Slider extends AbstractWidget {
+abstract class Slider extends BaseWidget {
     private final DoubleSupplier value;
     private final DoubleConsumer onChange;
     private final boolean live;
@@ -36,7 +37,7 @@ abstract class Slider extends AbstractWidget {
 
     /** The displayed value; while the handle is held this is where it is, not what it controls. */
     protected final double shownValue() {
-        return Math.clamp(dragging ? dragValue : value.getAsDouble(), 0, 1);
+        return Java17.clamp(dragging ? dragValue : value.getAsDouble(), 0, 1);
     }
 
     protected final boolean isDragged() {
@@ -49,37 +50,37 @@ abstract class Slider extends AbstractWidget {
     }
 
     @Override
-    public void onClick(double mouseX, double mouseY) {
+    protected void press(double mouseX, double mouseY, int button) {
         dragging = true;
         moveTo(mouseX, mouseY);
     }
 
     @Override
-    protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
+    protected void drag(double mouseX, double mouseY) {
         if (dragging) moveTo(mouseX, mouseY);
     }
 
     @Override
-    public void onRelease(double mouseX, double mouseY) {
+    protected void release() {
         if (dragging && !live) onChange.accept(dragValue);
         dragging = false;
     }
 
     private void moveTo(double mouseX, double mouseY) {
-        dragValue = Math.clamp(valueAt(mouseX, mouseY), 0, 1);
+        dragValue = Java17.clamp(valueAt(mouseX, mouseY), 0, 1);
         if (live) onChange.accept(dragValue);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (!active || !isMouseOver(mouseX, mouseY)) return false;
-        change(Math.signum(scrollY));
+    protected boolean turnWheel(double amount) {
+        if (!active) return false;
+        change(Math.signum(amount));
         return true;
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (!active || modifiers != 0) return false;
+    protected boolean pressKey(int keyCode) {
+        if (!active) return false;
         switch (keyCode) {
             case InputConstants.KEY_LEFT, InputConstants.KEY_DOWN -> change(-1);
             case InputConstants.KEY_RIGHT, InputConstants.KEY_UP -> change(1);
@@ -91,7 +92,7 @@ abstract class Slider extends AbstractWidget {
     }
 
     private void change(double steps) {
-        onChange.accept(Math.clamp(value.getAsDouble() + steps * step, 0, 1));
+        onChange.accept(Java17.clamp(value.getAsDouble() + steps * step, 0, 1));
     }
 
     @Override

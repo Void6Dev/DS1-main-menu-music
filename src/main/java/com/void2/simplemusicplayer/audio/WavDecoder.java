@@ -1,5 +1,7 @@
 package com.void2.simplemusicplayer.audio;
 
+import com.void2.simplemusicplayer.Java17;
+
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
@@ -72,7 +74,7 @@ final class WavDecoder implements AudioDecoder {
     public void seek(long frame) throws IOException {
         AudioInputStream source = openSource();
         try {
-            long remaining = Math.clamp(frame, 0, totalFrames) * source.getFormat().getFrameSize();
+            long remaining = Java17.clampLong(frame, 0, totalFrames) * source.getFormat().getFrameSize();
             while (remaining > 0) {
                 long skipped = source.skip(remaining);
                 if (skipped <= 0) break;

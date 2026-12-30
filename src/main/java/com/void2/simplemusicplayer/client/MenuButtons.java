@@ -5,17 +5,18 @@ import com.void2.simplemusicplayer.client.gui.Theme;
 import com.void2.simplemusicplayer.client.gui.widget.VanillaButton;
 import com.void2.simplemusicplayer.client.gui.widget.VanillaButton.Picture;
 import com.void2.simplemusicplayer.config.MusicConfig;
+import com.void2.simplemusicplayer.platform.GameEvents;
+import com.void2.simplemusicplayer.platform.Platform;
 import com.void2.simplemusicplayer.player.MusicPlayer;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import java.util.List;
+import java.util.Optional;
 
 /** What the mod adds to the main menu and to the pause menu. */
 final class MenuButtons {
@@ -24,47 +25,55 @@ final class MenuButtons {
 
     private MenuButtons() {}
 
-    static void listen(IEventBus gameBus, MusicClient client) {
-        gameBus.addListener(ScreenEvent.Init.Post.class, event -> {
+    static void listen(MusicClient client) {
+        GameEvents.onScreenInit(setup -> {
             if (!client.isEnabled() || !MusicConfig.SHOW_MENU_BUTTONS.get()) return;
-            Screen screen = event.getScreen();
-            if (screen instanceof TitleScreen) {
-                addToTitle(event, client);
-            } else if (screen instanceof PauseScreen pause && pause.showsPauseMenu() && !PausePanel.addTo(event, client)) {
-                addToCorner(event, client);
+            if (setup.screen() instanceof TitleScreen) {
+                addToTitle(setup, client);
+            } else if (setup.screen() instanceof PauseScreen && showsMenu(setup) && !PausePanel.addTo(setup, client)) {
+                addToCorner(setup, client);
             }
         });
+    }
+
+    /** False while the game is paused without its menu, with F3 and Escape. */
+    private static boolean showsMenu(ScreenSetup setup) {
+        return setup.widgets().stream().anyMatch(Button.class::isInstance);
     }
 
     /**
      * On both sides of the "Mods" button, above the buttons of the language and the accessibility settings. Moves
      * further away if another mod has put something there.
      */
-    private static void addToTitle(ScreenEvent.Init.Post event, MusicClient client) {
-        List<AbstractWidget> widgets = event.getListenersList().stream()
+    private static void addToTitle(ScreenSetup setup, MusicClient client) {
+        List<AbstractWidget> widgets = setup.widgets().stream()
                 .filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast).toList();
         AbstractWidget mods = widgets.stream().filter(MenuButtons::isModsButton).findFirst().orElse(null);
         if (mods == null) {
-            addToCorner(event, client);
+            addToCorner(setup, client);
             return;
         }
         int y = mods.getY();
         int muteX = mods.getX() - STEP;
-        while (isTaken(widgets, muteX, y)) muteX -= STEP;
-        int openX = mods.getRight() + GAP;
-        while (isTaken(widgets, openX, y)) openX += STEP;
-        if (muteX < 0 || openX + VanillaButton.SIZE > event.getScreen().width) {
-            addToCorner(event, client);
+        for (var taken = widgetAt(widgets, muteX, y); taken.isPresent(); taken = widgetAt(widgets, muteX, y)) {
+            muteX = taken.get().getX() - STEP;
+        }
+        int openX = mods.getX() + mods.getWidth() + GAP;
+        for (var taken = widgetAt(widgets, openX, y); taken.isPresent(); taken = widgetAt(widgets, openX, y)) {
+            openX = taken.get().getX() + taken.get().getWidth() + GAP;
+        }
+        if (muteX < 0 || openX + VanillaButton.SIZE > setup.screen().width) {
+            addToCorner(setup, client);
             return;
         }
-        event.addListener(mute(muteX, y, client.player()));
-        event.addListener(open(openX, y, client));
+        setup.target().accept(mute(muteX, y, client.player()));
+        setup.target().accept(open(openX, y, client));
     }
 
-    private static void addToCorner(ScreenEvent.Init.Post event, MusicClient client) {
-        int x = event.getScreen().width - STEP;
-        event.addListener(mute(x - STEP, GAP, client.player()));
-        event.addListener(open(x, GAP, client));
+    private static void addToCorner(ScreenSetup setup, MusicClient client) {
+        int x = setup.screen().width - STEP;
+        setup.target().accept(mute(x - STEP, GAP, client.player()));
+        setup.target().accept(open(x, GAP, client));
     }
 
     private static VanillaButton open(int x, int y, MusicClient client) {
@@ -77,10 +86,11 @@ final class MenuButtons {
                 () -> Theme.translate(player.settings().muted() ? "unmute" : "mute"), player::toggleMute);
     }
 
-    private static boolean isTaken(List<AbstractWidget> widgets, int x, int y) {
-        return widgets.stream().anyMatch(widget -> widget.visible
-                && x < widget.getRight() && widget.getX() < x + VanillaButton.SIZE
-                && y < widget.getBottom() && widget.getY() < y + VanillaButton.SIZE);
+    /** What is in the way of a button. */
+    private static Optional<AbstractWidget> widgetAt(List<AbstractWidget> widgets, int x, int y) {
+        return widgets.stream().filter(widget -> Platform.isVisible(widget)
+                && x < widget.getX() + widget.getWidth() && widget.getX() < x + VanillaButton.SIZE
+                && y < widget.getY() + widget.getHeight() && widget.getY() < y + VanillaButton.SIZE).findFirst();
     }
 
     private static boolean isModsButton(GuiEventListener listener) {

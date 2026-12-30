@@ -1,8 +1,8 @@
 package com.void2.simplemusicplayer.client.gui.widget;
 
 import com.void2.simplemusicplayer.client.gui.Theme;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractButton;
+import com.void2.simplemusicplayer.platform.BaseButton;
+import com.void2.simplemusicplayer.platform.Canvas;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.CommonComponents;
@@ -13,7 +13,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** A labelled on/off switch as wide as its row. */
-public final class ThemedToggle extends AbstractButton {
+public final class ThemedToggle extends BaseButton {
     private static final int SWITCH_WIDTH = 18;
     private static final int SWITCH_HEIGHT = 10;
     private static final int KNOB_SIZE = SWITCH_HEIGHT - 4;
@@ -29,22 +29,22 @@ public final class ThemedToggle extends AbstractButton {
     }
 
     @Override
-    public void onPress() {
+    protected void press() {
         onChange.accept(!value.getAsBoolean());
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void draw(Canvas canvas, int mouseX, int mouseY) {
         boolean on = value.getAsBoolean();
-        if (Theme.isHot(this)) Theme.round(graphics, getX(), getY(), width, height, Theme.control());
+        if (Theme.isHot(this)) Theme.round(canvas, getX(), getY(), width, height, Theme.control());
 
         int switchX = getRight() - Theme.GAP - SWITCH_WIDTH;
         int switchY = getY() + (height - SWITCH_HEIGHT) / 2;
-        Theme.round(graphics, switchX, switchY, SWITCH_WIDTH, SWITCH_HEIGHT, on ? Theme.accent() : Theme.groove());
+        Theme.round(canvas, switchX, switchY, SWITCH_WIDTH, SWITCH_HEIGHT, on ? Theme.accent() : Theme.groove());
         int knobX = on ? switchX + SWITCH_WIDTH - 2 - KNOB_SIZE : switchX + 2;
-        Theme.round(graphics, knobX, switchY + 2, KNOB_SIZE, KNOB_SIZE, on ? Theme.onAccent() : Theme.textMuted());
+        Theme.round(canvas, knobX, switchY + 2, KNOB_SIZE, KNOB_SIZE, on ? Theme.onAccent() : Theme.textMuted());
 
-        Theme.text(graphics, getMessage(), getX() + Theme.GAP, Theme.centerText(getY(), height),
+        Theme.text(canvas, getMessage(), getX() + Theme.GAP, Theme.centerText(getY(), height),
                 switchX - getX() - 2 * Theme.GAP, Theme.text());
     }
 

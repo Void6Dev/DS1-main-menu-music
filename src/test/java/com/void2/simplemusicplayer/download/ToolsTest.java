@@ -94,7 +94,7 @@ class ToolsTest {
         parser.accept("ERROR: second");
         assertEquals(List.of(new YtDlp.Entry("Песня", null, null, null, null),
                 new YtDlp.Entry("b", "https://a.b/c", 5.0, null, List.of("x", "y"))), parser.entries);
-        assertEquals("x, y", parser.entries.getLast().artist());
+        assertEquals("x, y", parser.entries.get(parser.entries.size() - 1).artist());
         assertEquals(List.of(new RemoteTrack("b", "", 5, MediaLink.parse("https://a.b/c").orElseThrow())), parser.tracks());
         assertEquals(List.of(0.425, DownloadStatus.UNKNOWN), progress);
         assertEquals("[generic] first", parser.error);
@@ -104,7 +104,7 @@ class ToolsTest {
     void collectsOutputAndExitCode() throws Exception {
         List<String> lines = new CopyOnWriteArrayList<>();
         assertEquals(0, ProcessRunner.run(List.of(JAVA, "-version"), folder, Duration.ofSeconds(30), lines::add));
-        assertTrue(lines.getFirst().contains("version"));
+        assertTrue(lines.get(0).contains("version"));
         assertEquals(Reason.TOOL_FAILED, assertThrows(DownloadException.class, () -> ProcessRunner.run(
                 List.of(folder.resolve("missing").toString()), folder, Duration.ofSeconds(1), lines::add)).reason());
     }

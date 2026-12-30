@@ -1,5 +1,7 @@
 package com.void2.simplemusicplayer.audio;
 
+import com.void2.simplemusicplayer.Java17;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -96,7 +98,7 @@ public record Loudness(double lufs, double peak) {
             // A sound shorter than one block is measured as a whole.
             if (steps.size() < STEPS_PER_BLOCK && frames > 0) endStep();
             List<Double> blocks = new ArrayList<>();
-            int length = Math.clamp(steps.size(), 1, STEPS_PER_BLOCK);
+            int length = Java17.clamp(steps.size(), 1, STEPS_PER_BLOCK);
             for (int start = 0; start + length <= steps.size(); start++) {
                 blocks.add(steps.subList(start, start + length).stream().mapToDouble(Double::doubleValue).average().orElse(0));
             }

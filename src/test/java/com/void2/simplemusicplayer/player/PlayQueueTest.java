@@ -101,7 +101,7 @@ class PlayQueueTest {
         List<Track> played = new ArrayList<>(List.of(many.get(7)));
         for (int i = 1; i < 20; i++) played.add(queue.advance().orElseThrow());
         assertEquals(20, new HashSet<>(played).size());
-        assertNotEquals(played.getLast(), queue.advance().orElseThrow(), "no immediate repeat in the next round");
+        assertNotEquals(played.get(played.size() - 1), queue.advance().orElseThrow(), "no immediate repeat in the next round");
     }
 
     private List<Track> playToTheEnd() {
@@ -141,7 +141,7 @@ class PlayQueueTest {
         Collections.reverse(changed);
         queue.updateTracks(changed);
 
-        assertEquals(played.getLast(), queue.current().orElseThrow());
+        assertEquals(played.get(played.size() - 1), queue.current().orElseThrow());
         List<Track> rest = playToTheEnd();
         assertEquals(16, rest.size());
         assertTrue(rest.contains(A), "the new track is mixed in");
@@ -182,7 +182,7 @@ class PlayQueueTest {
         queue.remove(first);
         queue.remove(queue.lineup().get(2));
         assertEquals(List.of(B, C), playToTheEnd());
-        assertTrue(queue.select(queue.lineup().getFirst()));
+        assertTrue(queue.select(queue.lineup().get(0)));
         assertEquals(A, queue.current().orElseThrow());
     }
 
