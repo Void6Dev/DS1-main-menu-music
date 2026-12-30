@@ -1,0 +1,34 @@
+{
+    // Ctrl+Shift+B starts the game with the current code; the other tasks are in Terminal > Run Task.
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Minecraft",
+            "detail": "Compile the changes and start the game with the mod",
+            "type": "shell",
+            "command": "./gradlew runClient",
+            "windows": { "command": ".\\gradlew.bat runClient" },
+            "group": { "kind": "build", "isDefault": true },
+            "presentation": { "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Tests",
+            "type": "shell",
+            "command": "./gradlew test",
+            "windows": { "command": ".\\gradlew.bat test" },
+            "group": { "kind": "test", "isDefault": true },
+            "presentation": { "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Mod jar",
+            "detail": "The result is in build/libs",
+            "type": "shell",
+            "command": "./gradlew build",
+            "windows": { "command": ".\\gradlew.bat build" },
+            "presentation": { "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        }
+    ]
+}

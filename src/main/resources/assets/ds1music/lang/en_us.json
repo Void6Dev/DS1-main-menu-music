@@ -1,7 +1,0 @@
-{
-  "ds1music.configuration.enableMenuMusic": "Music from Dark Souls",
-  "ds1music.configuration.enableMenuMusic.tooltip": "If disabled, the standard Minecraft music will return.",
-  "ds1music.configuration.section.ds1music.common.toml.title": "Client Config",
-  "ds1music.configuration.section.ds1music.common.toml": "huh",
-  "ds1music.configuration.title": "Configuration"
-}
